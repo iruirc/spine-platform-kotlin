@@ -41,10 +41,10 @@ setup() {
   # 2.44.0: core classifies failures outside the task, returns PASSED_WITH_FLAKES and carries green whole-module runs, which the validator follows.
   # 2.46.0: core retires ops-checklist for ops-risks, so a platform no longer names the skill that is gone.
   # 2.55.0: core's lint-validation-scope.sh accepts the none row the validators write.
-  # 2.57.0: core defines <Tasks>, the configurable task root, which the agents now name.
+  # 2.56.0: core defines <Tasks>, the configurable task root, which the agents now name.
   run python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["dependencies"]; print([x["version"] for x in d if x["name"]=="spine-toolkit"][0])' "$ROOT/.claude-plugin/plugin.json"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$output" = ">=2.57.0 <3" ] || { echo "floor: $output"; return 1; }
+  [ "$output" = ">=2.56.0 <3" ] || { echo "floor: $output"; return 1; }
 }
 
 @test "the vendored manifest lint is the copy that knows the Driver block" {
