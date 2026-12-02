@@ -194,11 +194,11 @@ rule_two_names_the_flakes() {
   each rule_two_names_the_flakes
 }
 
-# 2.55.0 ships the lint-validation-scope.sh that accepts the none row the validators write.
-@test "the toolkit floor is 2.55.0" {
-  grep -qF '{ "name": "spine-toolkit", "version": ">=2.55.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
-    || { echo "the spine-toolkit floor is not >=2.55.0 <3"; return 1; }
-  grep -qF '`spine-toolkit` `>=2.55.0 <3`' "$ROOT/README.md" || { echo "the README floor is not >=2.55.0 <3"; return 1; }
+# 2.55.0 shipped the lint-validation-scope.sh that accepts the none row the validators write; 2.57.0 adds <Tasks>, the configurable task root.
+@test "the toolkit floor is 2.57.0" {
+  grep -qF '{ "name": "spine-toolkit", "version": ">=2.57.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
+    || { echo "the spine-toolkit floor is not >=2.57.0 <3"; return 1; }
+  grep -qF '`spine-toolkit` `>=2.57.0 <3`' "$ROOT/README.md" || { echo "the README floor is not >=2.57.0 <3"; return 1; }
 }
 
 statuses_follow_core() {

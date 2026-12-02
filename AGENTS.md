@@ -18,7 +18,7 @@ en
 - User-facing strings are localized via `skills/<name>/locales/<lang>.md`. Editing localized strings
   requires updating every locale file with parity.
 - When changing a skill body, never inline a localized string — always reference a locale key.
-- **No process knowledge lives here.** Not stages, not `Tasks/`, not profiles, not artifacts between
+- **No process knowledge lives here.** Not stages, not the task root, not profiles, not artifacts between
   stages. That is core's, and `tests/foundation/lib/self-containment.test.bats` holds the line.
 - **Three surfaces, one plugin.** Android, Compose Desktop, JVM servers and KMP are served by one
   manifest; what differs between them lives in the `target` axis and in the agents fanned out on it,

@@ -98,7 +98,7 @@ Graph declarations — `@HiltAndroidApp`, `@Module` objects, `@Component`, `modu
 - CI/CD pipelines
 - Third-party libraries beyond the chosen stack (no image loader, no analytics, no crash reporter)
 - Git repo initialization (do not run `git init`)
-- A `Tasks/` folder unless the user asks — `spine-toolkit:setup` offers it
+- The task root unless the user asks — `spine-toolkit:setup` offers it
 
 ## Rules
 

@@ -194,7 +194,7 @@ the other skills read. The question labels in the locale files are for asking, n
 
 ## What this skill does NOT do
 
-- Does NOT create or rename the project config, `CLAUDE.md`, `Tasks/` or `Docs/` — that is `spine-toolkit:setup`.
+- Does NOT create or rename the project config, `CLAUDE.md`, the task root or `Docs/` — that is `spine-toolkit:setup`.
 - Does NOT write `[LANG]`, `[WORKFLOW_MODE]`, `[PROGRESS]`, `## Platform` or `## Agents`.
 - Does NOT create a Gradle build, sources, `libs.versions.toml`, lint configs, or `README.md` — that is `@spine-platform-kotlin:kotlin-init`.
 - Does NOT modify Kotlin code or build scripts.

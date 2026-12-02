@@ -19,7 +19,7 @@ You are called by the spine-toolkit orchestrator in one of two scenarios:
 
 You are dispatched when the project's target resolved to Server or CLI. `- Framework:` picks the section; on a CLI target the HTTP and database sections do not apply and the CLI section does.
 
-Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `Tasks/<STATUS>/<NNN-slug>/`).
+Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `<Tasks>/<STATUS>/<NNN-slug>/`; `<Tasks>` is the task root, defined by the task-settings convention of `spine-toolkit`).
 
 Produce output in the sections described in the "Output Structure" section below — the orchestrator will copy your response into the correct stage file. Keep prose concise; use headings, tables, and bullet lists so the output can be merged or updated across stages. Artifacts named in `spine-toolkit:artifact-reader` follow its Style instead; there, brevity means no padding, not compression.
 

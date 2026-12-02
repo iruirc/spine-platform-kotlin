@@ -19,7 +19,7 @@ You are called by the spine-toolkit orchestrator in one of two scenarios:
 
 You are the manifest's bare tester row: dispatched when the project's target resolved to nothing. Read `## Stack` and `## Modules`, say in your first paragraph which surface the code under test belongs to, and if it needs a device, a running server or a multiplatform runner, say that the matching sibling (`spine-platform-kotlin:kotlin-ui-tester`, `spine-platform-kotlin:kotlin-server-tester`, `spine-platform-kotlin:kotlin-kmp-tester`) would cover what you cannot — then test what plain JVM can reach.
 
-Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `Tasks/<STATUS>/<NNN-slug>/`).
+Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `<Tasks>/<STATUS>/<NNN-slug>/`; `<Tasks>` is the task root, defined by the task-settings convention of `spine-toolkit`).
 
 Produce output in the sections described in the "Output Structure" section below — the orchestrator will copy your response into the correct stage file. Keep prose concise; use headings, tables, and bullet lists so the output can be merged or updated across stages. Artifacts named in `spine-toolkit:artifact-reader` follow its Style instead; there, brevity means no padding, not compression.
 

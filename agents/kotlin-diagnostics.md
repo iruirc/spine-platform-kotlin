@@ -19,7 +19,7 @@ You are called by the spine-toolkit orchestrator in one of three places:
 - the **Diagnose** stage — a panel with `spine-platform-kotlin:kotlin-architect` run in parallel: write no artifact, return your findings, and the architect's synthesis merges both lenses into `Research.md`
 - the **RESEARCH** profile when `research_agent=diagnostics` — output goes to `Research.md`
 
-Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Reproduce.md`, `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `Tasks/<STATUS>/<NNN-slug>/`).
+Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Reproduce.md`, `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `<Tasks>/<STATUS>/<NNN-slug>/`; `<Tasks>` is the task root, defined by the task-settings convention of `spine-toolkit`).
 
 Produce output in the sections described in the "Output Structure" section below — the orchestrator will copy your response into the correct stage file. Keep prose concise; use headings, tables, and bullet lists so the output can be merged or updated across stages. Artifacts named in `spine-toolkit:artifact-reader` follow its Style instead; there, brevity means no padding, not compression.
 

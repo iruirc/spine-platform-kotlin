@@ -17,7 +17,7 @@ You are called by the spine-toolkit orchestrator for either of two scenarios:
 - **Final review of another profile's work** (if `[NEED_REVIEW] = true` in Task.md) — your output is appended to `Done.md` under a "Final Review" section.
 - **Sole stage of a REVIEW profile task** — your output is saved as `Review.md` (this is the only artifact for REVIEW tasks; no Research.md / Plan.md / Done.md is produced).
 
-Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `Tasks/<STATUS>/<NNN-slug>/`).
+Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `<Tasks>/<STATUS>/<NNN-slug>/`; `<Tasks>` is the task root, defined by the task-settings convention of `spine-toolkit`).
 
 Produce output in the sections described in the "Output Structure" section below — the orchestrator will copy your response into the correct stage file. Keep prose concise; use headings, tables, and bullet lists so the output can be merged or updated across stages. Artifacts named in `spine-toolkit:artifact-reader` follow its Style instead; there, brevity means no padding, not compression. Keep findings concrete (file:line) and actionable.
 
@@ -269,7 +269,7 @@ The **very first line** of `Review.md` MUST be exactly one of:
 [REVIEW_STATUS] = DISCUSSION
 ```
 
-This field is a hard contract with `spine-toolkit:workflow-review` and the orchestrator: `spine-toolkit:workflow-review` reads it for auto-move (APPROVED → `Tasks/DONE/`), and other workflows (`spine-toolkit:workflow-feature`, `spine-toolkit:workflow-bug`, `spine-toolkit:workflow-refactor`, `spine-toolkit:workflow-test`) treat it as the canonical verdict from a final review.
+This field is a hard contract with `spine-toolkit:workflow-review` and the orchestrator: `spine-toolkit:workflow-review` reads it for auto-move (APPROVED → `<Tasks>/DONE/`), and other workflows (`spine-toolkit:workflow-feature`, `spine-toolkit:workflow-bug`, `spine-toolkit:workflow-refactor`, `spine-toolkit:workflow-test`) treat it as the canonical verdict from a final review.
 
 Rules:
 - No content (preface, blank line, code fence, heading) before the status line — it must be byte-position 0 of the file.

@@ -113,9 +113,9 @@ through it, or invoked by name by an agent.
 
 ## Requirements
 
-- `spine-toolkit` `>=2.55.0 <3`, declared as a dependency in `plugin.json`; 2.55.0 is the release whose
-  `lint-validation-scope.sh` accepts the `none` row the validators write for a repository where no module is reached. An installed core
-  outside that range is not a warning: the host demotes this plugin and it does not load at all.
+- `spine-toolkit` `>=2.57.0 <3`, declared as a dependency in `plugin.json`; 2.57.0 is the release that
+  defines `<Tasks>`, the configurable task root the agents name (the task-settings convention of `spine-toolkit`).
+  An installed core outside that range is not a warning: the host demotes this plugin and it does not load at all.
 - The validators drive Android and desktop apps through the driver the project resolved — the
   manifest's `## Driver` default when it never chose one — and servers with `curl`; a project with
   none of those available sets `[DRIVE_APP] = [off]` in its config and the checks become test cases
