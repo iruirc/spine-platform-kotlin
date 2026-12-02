@@ -194,11 +194,11 @@ rule_two_names_the_flakes() {
   each rule_two_names_the_flakes
 }
 
-# 2.51.0 ships scripts/evidence.sh, which the validators keep their logs through.
-@test "the toolkit floor is 2.51.0" {
-  grep -qF '{ "name": "spine-toolkit", "version": ">=2.51.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
-    || { echo "the spine-toolkit floor is not >=2.51.0 <3"; return 1; }
-  grep -qF '`spine-toolkit` `>=2.51.0 <3`' "$ROOT/README.md" || { echo "the README floor is not >=2.51.0 <3"; return 1; }
+# 2.55.0 ships the lint-validation-scope.sh that accepts the none row the validators write.
+@test "the toolkit floor is 2.55.0" {
+  grep -qF '{ "name": "spine-toolkit", "version": ">=2.55.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
+    || { echo "the spine-toolkit floor is not >=2.55.0 <3"; return 1; }
+  grep -qF '`spine-toolkit` `>=2.55.0 <3`' "$ROOT/README.md" || { echo "the README floor is not >=2.55.0 <3"; return 1; }
 }
 
 statuses_follow_core() {
@@ -283,4 +283,14 @@ null_rerun_keeps_carried_runs() {
 
 @test "a null rerun runs every module of the set that no carried source covers" {
   each null_rerun_keeps_carried_runs
+}
+
+writes_none_row() {
+  grep -qF '`no module reached`' "$V" || { echo "no no module reached in Why"; return 1; }
+  grep -qF '`none`' "$V" || { echo "no none in Run"; return 1; }
+  grep -qF '`| <repo> | — | no module reached | none | 0 | <sha> | — |`' "$V" || { echo "no none row form"; return 1; }
+}
+
+@test "each validator writes a none row for a repository where no module is reached" {
+  each writes_none_row
 }

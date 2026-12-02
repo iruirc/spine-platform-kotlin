@@ -20,7 +20,7 @@ setup() {
     || { echo "kotlin-architect.md does not apply spine-toolkit:ops-risks with ## Plan"; return 1; }
 }
 
-# 2.51.0 ships scripts/evidence.sh, which the validators keep their logs through.
-@test "the toolkit floor is 2.51.0" {
-  grep -qF '">=2.51.0 <3"' "$ROOT/.claude-plugin/plugin.json"
+# 2.55.0 ships the lint-validation-scope.sh that accepts the none row the validators write.
+@test "the toolkit floor is 2.55.0" {
+  grep -qF '">=2.55.0 <3"' "$ROOT/.claude-plugin/plugin.json"
 }
