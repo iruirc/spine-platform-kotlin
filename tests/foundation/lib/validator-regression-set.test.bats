@@ -294,3 +294,17 @@ writes_none_row() {
 @test "each validator writes a none row for a repository where no module is reached" {
   each writes_none_row
 }
+
+no_build_reads_follows_core() {
+  grep -qF "A file no build reads reaches no module, by core's rule in \`spine-toolkit:phase-verification\` → \"Validation's regression\"" "$V" \
+    || { echo "item 1 does not point at core's rule"; return 1; }
+  for t in 'source set' 'buildSrc' 'convention plugin' 'A file at the root of the root project is no exception' \
+    'A single-module project is its own set and runs everything, unless no build reads anything the task changed'; do
+    grep -qF -- "$t" "$V" || { echo "the check lacks: $t"; return 1; }
+  done
+  [ "$(grep -cF 'No build reads: <files> — <how checked>' "$V")" -ge 2 ] || { echo "the No build reads line is not in item 6 and the template"; return 1; }
+}
+
+@test "a change no build reads reaches no module, by core's rule" {
+  each no_build_reads_follows_core
+}
