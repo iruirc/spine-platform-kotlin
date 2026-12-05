@@ -299,7 +299,7 @@ no_build_reads_follows_core() {
   grep -qF "A file no build reads reaches no module, by core's rule in \`spine-toolkit:phase-verification\` → \"Validation's regression\"" "$V" \
     || { echo "item 1 does not point at core's rule"; return 1; }
   for t in 'source set' 'buildSrc' 'convention plugin' 'A file at the root of the root project is no exception' \
-    'A single-module project is its own set and runs everything, unless no build reads anything the task changed'; do
+    'A single-module project is its own set and runs everything, as the Tooling Procedure says, unless no build reads anything the task changed'; do
     grep -qF -- "$t" "$V" || { echo "the check lacks: $t"; return 1; }
   done
   [ "$(grep -cF 'No build reads: <files> — <how checked>' "$V")" -ge 2 ] || { echo "the No build reads line is not in item 6 and the template"; return 1; }
@@ -307,4 +307,25 @@ no_build_reads_follows_core() {
 
 @test "a change no build reads reaches no module, by core's rule" {
   each no_build_reads_follows_core
+}
+
+plugin_test_and_folder_reads_count() {
+  for t in 'that holds a changed file other than one no build reads' '(code or resources)' 'no plugin it applies reads it' \
+    '`google-services.json`' 'no test opens it by path'; do
+    grep -qF -- "$t" "$V" || { echo "the check lacks: $t"; return 1; }
+  done
+}
+
+@test "a file a plugin or a test reads is read; only the rest leaves a module unchanged" {
+  each plugin_test_and_folder_reads_count
+}
+
+empty_set_runs_nothing() {
+  grep -qF 'A set with no module runs no step of the profile: no build, no test, no driving the app.' "$V" || { echo "item 6 does not stop the steps"; return 1; }
+  hr="$(grep '^3\. \*\*No silent skips' "$V")"
+  grep -qF 'A regression set with no module is nothing to run it with too' <<<"$hr" || { echo "Hard Rule 3 still fails an empty set"; return 1; }
+}
+
+@test "a set with no module runs no step, and that is no silent skip" {
+  each empty_set_runs_nothing
 }
