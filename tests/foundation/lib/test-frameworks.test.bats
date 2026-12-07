@@ -215,6 +215,8 @@ common_block() {
   [ -n "$mp" ] || { echo "no ## Module parts"; return 1; }
   grep -qF -- "--tests 'com.example.engine.io.*'" <<<"$mp" || { echo "the path-to-filter rule has no example"; return 1; }
   grep -qF 'No tests found for given includes' <<<"$mp" || { echo "an empty filter's failure is not named"; return 1; }
-  grep -qF 'failOnNoDiscoveredTests' <<<"$mp" || { echo "nothing rules out switching the empty-filter failure off"; return 1; }
+  grep -qF 'isFailOnNoMatchingTests' <<<"$mp" || { echo "nothing rules out switching the empty-filter failure off"; return 1; }
+  ! grep -qF 'failOnNoDiscoveredTests' <<<"$mp" || { echo "names the property for unfiltered runs, not for a filter"; return 1; }
+  grep -qF 'only when that task has tests of the part' <<<"$mp" || { echo "the empty filter is judged per part, but it fails per task"; return 1; }
   ! grep -qiE '\bphase|Plan\.md|\bstage\b' <<<"$mp" || { echo "process knowledge leaked into the platform"; return 1; }
 }

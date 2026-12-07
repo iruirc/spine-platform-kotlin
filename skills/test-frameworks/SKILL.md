@@ -295,10 +295,14 @@ same module, under the same package path.
   `architecture` is `:engine:architecture`.
 - The result line is the one `## Result line` gives: `junit-summary.sh` over the report directory of
   each task the call ran.
-- A part with no test files under the module's test source sets is found by a file search before
-  the run and left out of the filter. `--tests` that matches nothing fails the task with
-  `No tests found for given includes`; that is not a reason to set `failOnNoDiscoveredTests = false`,
-  which would also let a misspelt filter pass with zero tests.
+- A filter goes on a task only when that task has tests of the part, and the check is made before
+  the run. Where the project's categories are source sets, look for test files of the part under
+  that task's source set. Where they are tags on one source set, look in the part's test files for
+  the tag the task selects. A part no task has tests for is left out of every filter, and a task left
+  with no filter is not run: without one it would run whole. `--tests` that
+  matches nothing fails the task with `No tests found for given includes`. That is not a reason to
+  set `filter { isFailOnNoMatchingTests = false }`, which would also let a misspelt filter pass with
+  zero tests.
 
 ```bash
 long-run.sh start -- bash -c './gradlew --console=plain :engine:testUnit --tests "com.example.engine.io.*" --tests "com.example.engine.service.generation.*" :engine:architecture; s=$?; <platform-root>/scripts/junit-summary.sh engine/build/test-results/testUnit engine/build/test-results/architecture; exit $s'
