@@ -113,8 +113,9 @@ through it, or invoked by name by an agent.
 
 ## Requirements
 
-- `spine-toolkit` `>=2.56.0 <3`, declared as a dependency in `plugin.json`; 2.56.0 is the release that
-  defines `<Tasks>`, the configurable task root the agents name (the task-settings convention of `spine-toolkit`).
+- `spine-toolkit` `>=2.61.0 <3`, declared as a dependency in `plugin.json`; 2.61.0 is the release that
+  reads `## TestScopes` and checks a declared module by its parts, which `test-frameworks` → "Module parts"
+  serves. 2.56.0 defined `<Tasks>`, the configurable task root the agents name.
   An installed core outside that range is not a warning: the host demotes this plugin and it does not load at all.
 - The validators drive Android and desktop apps through the driver the project resolved — the
   manifest's `## Driver` default when it never chose one — and servers with `curl`; a project with
