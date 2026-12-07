@@ -220,3 +220,12 @@ common_block() {
   grep -qF 'only when that task has tests of the part' <<<"$mp" || { echo "the empty filter is judged per part, but it fails per task"; return 1; }
   ! grep -qiE '\bphase|Plan\.md|\bstage\b' <<<"$mp" || { echo "process knowledge leaked into the platform"; return 1; }
 }
+
+@test "a part's filter comes from its package line, and only tasks that take --tests get one" {
+  mp="$(awk '$0=="## Module parts"{f=1;next} f&&/^## /{exit} f' "$SKILL")"
+  ! grep -qF 'same package path' <<<"$mp" || { echo "still says the folder path is the package"; return 1; }
+  grep -qF '`package` line' <<<"$mp" || { echo "the filter is not taken from the package declaration"; return 1; }
+  for t in '`jvmTest`' '`testDebugUnitTest`' '`allTests`' '`connectedAndroidTest`' 'not run by parts'; do
+    grep -qF -- "$t" <<<"$mp" || { echo "## Module parts does not say: $t"; return 1; }
+  done
+}

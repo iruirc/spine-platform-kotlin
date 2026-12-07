@@ -282,13 +282,20 @@ The same for every value of the axis. A project that keeps nearly all its code i
 may run the tests of some parts of it instead of the whole module. A part is a folder below the
 module's source roots: `src/<sourceSet>/kotlin` and `src/<sourceSet>/java`, for KMP too, where
 `<sourceSet>` is `main`, `commonMain`, `jvmMain` and the rest. Tests sit in the test source sets of the
-same module, under the same package path.
+same module.
 
-- A part becomes a filter by its package: `com/example/engine/io` → `--tests 'com.example.engine.io.*'`.
-  Several parts are several `--tests` in one call.
+- A part becomes a filter by the package its files declare in their `package` line:
+  `package com.example.engine.io` → `--tests 'com.example.engine.io.*'`. The folder path gives the
+  same filter only when it repeats the package. Kotlin lets folders leave out the common root
+  package, so `engine/io` may hold `com.example.engine.io`, and a filter read off that path matches
+  nothing. Several parts are several `--tests` in one call.
 - The filter goes on every test task the module runs: `test`, or the project's own category tasks
   such as `testUnit` and `testIntegration`. JUnit5 and Kotest tags those tasks select keep working,
   since the filter only narrows what each task already runs.
+- Only a task that runs tests on the JVM takes `--tests`. In KMP and Android that is the task of one
+  target, `jvmTest` or `testDebugUnitTest`, never the aggregate `allTests`. Instrumented tests
+  (`connectedAndroidTest`, `connected<Variant>AndroidTest`) are not run by parts: they take no
+  `--tests`, so they run whole or not at all.
   A `--tests` option belongs to the task written right before it, so each filtered task carries its
   own: `:engine:testUnit --tests '…' :engine:testIntegration --tests '…'`.
 - A name the project lists to run every time is a Gradle task of the module, run with no filter:
