@@ -40,7 +40,7 @@ h2s() {
   # everything else must be a value, so a framework dropped from the axis cannot leave a section behind.
   values="$(axis_values tests)"
   while IFS= read -r h; do
-    case "$h" in "When to Use"|"Common Mistakes"|"Forced by surface"|"Main Dispatcher in Tests"|"Result line") continue ;; esac
+    case "$h" in "When to Use"|"Common Mistakes"|"Forced by surface"|"Main Dispatcher in Tests"|"Result line"|"Module parts") continue ;; esac
     grep -qxF -- "$h" <<<"$values" || { echo "'## $h' is no value of the tests axis"; return 1; }
   done < <(h2s "$SKILL")
 }
@@ -208,4 +208,13 @@ common_block() {
 @test "the example puts the tests and the summary under one long-run job" {
   body="$(awk '$0=="## Result line"{f=1;next} f&&/^## /{exit} f' "$SKILL")"
   grep -qF "long-run.sh start -- bash -c '" <<<"$body" || { echo "the example is not one long-run job"; return 1; }
+}
+
+@test "a part of a module becomes a filter, and an empty part never reaches it" {
+  mp="$(awk '$0=="## Module parts"{f=1;next} f&&/^## /{exit} f' "$SKILL")"
+  [ -n "$mp" ] || { echo "no ## Module parts"; return 1; }
+  grep -qF -- "--tests 'com.example.engine.io.*'" <<<"$mp" || { echo "the path-to-filter rule has no example"; return 1; }
+  grep -qF 'No tests found for given includes' <<<"$mp" || { echo "an empty filter's failure is not named"; return 1; }
+  grep -qF 'failOnNoDiscoveredTests' <<<"$mp" || { echo "nothing rules out switching the empty-filter failure off"; return 1; }
+  ! grep -qiE '\bphase|Plan\.md|\bstage\b' <<<"$mp" || { echo "process knowledge leaked into the platform"; return 1; }
 }

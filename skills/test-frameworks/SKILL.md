@@ -276,6 +276,34 @@ Gradle plugin with `com.google.devtools.ksp`, and `kotest-framework-engine` in `
 Android: `useJUnitPlatform()` in `testOptions` for unit tests, and for an instrumented test
 `kotest-runner-junit4` with `@RunWith(KotestTestRunner::class)`.
 
+## Module parts
+
+The same for every value of the axis. A project that keeps nearly all its code in one large module
+may run the tests of some parts of it instead of the whole module. A part is a folder below the
+module's source roots: `src/<sourceSet>/kotlin` and `src/<sourceSet>/java`, for KMP too, where
+`<sourceSet>` is `main`, `commonMain`, `jvmMain` and the rest. Tests sit in the test source sets of the
+same module, under the same package path.
+
+- A part becomes a filter by its package: `com/example/engine/io` → `--tests 'com.example.engine.io.*'`.
+  Several parts are several `--tests` in one call.
+- The filter goes on every test task the module runs: `test`, or the project's own category tasks
+  such as `testUnit` and `testIntegration`. JUnit5 and Kotest tags those tasks select keep working,
+  since the filter only narrows what each task already runs.
+  A `--tests` option belongs to the task written right before it, so each filtered task carries its
+  own: `:engine:testUnit --tests '…' :engine:testIntegration --tests '…'`.
+- A name the project lists to run every time is a Gradle task of the module, run with no filter:
+  `architecture` is `:engine:architecture`.
+- The result line is the one `## Result line` gives: `junit-summary.sh` over the report directory of
+  each task the call ran.
+- A part with no test files under the module's test source sets is found by a file search before
+  the run and left out of the filter. `--tests` that matches nothing fails the task with
+  `No tests found for given includes`; that is not a reason to set `failOnNoDiscoveredTests = false`,
+  which would also let a misspelt filter pass with zero tests.
+
+```bash
+long-run.sh start -- bash -c './gradlew --console=plain :engine:testUnit --tests "com.example.engine.io.*" --tests "com.example.engine.service.generation.*" :engine:architecture; s=$?; <platform-root>/scripts/junit-summary.sh engine/build/test-results/testUnit engine/build/test-results/architecture; exit $s'
+```
+
 ## Result line
 
 The same for every value of the axis: they differ in what a report holds, not where it lands. The
