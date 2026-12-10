@@ -141,10 +141,8 @@ scripts/lint-manifest.sh .
 scripts/lint-core-refs.sh . --core "$(. scripts/lib/dev-conf.sh && dev_toolkit_core)"
 ```
 
-The suite runs one test file at a time. With GNU `parallel` installed (`brew install parallel`),
-`jobs=<N>` in `dev.local.conf` at the plugin root (git ignores it) runs N files at once; `dev.conf`
-holds the committed default, and `SPINE_TEST_JOBS=<N>` overrides both for one run. The snippets
-suite below stays one file at a time.
+The suite runs one test file at a time unless `jobs` asks for more (see Development settings
+below). The snippets suite below stays one file at a time.
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, that every skill has Codex UI metadata, and that toolkit-driven
@@ -152,15 +150,13 @@ skills cannot activate implicitly. `spine-ops: scripts/release.sh` moves the ver
 manifests. Codex no longer bundles a plugin validator; validate each changed skill as
 `AGENTS.md` says.
 
-The suite reads a checkout of core: `toolkit_core=<path>` in `dev.local.conf` (relative to the
-plugin root, or absolute), or `SPINE_TOOLKIT_CORE=<path>` for one run; with neither, the one sitting
-beside this repository. A check that needs it skips when there is none.
+The suite reads a checkout of core, the one `toolkit_core` names (see Development settings below).
+A check that needs it skips when there is none.
 
 `all` leaves out the suite that compiles the marked Kotlin blocks in the Gradle sandbox
 (`tests/snippets`). Run it on its own, with an OpenJDK 17 or newer (not GraalVM) and an Android SDK
-with platform 37. If your default JDK is another, put `java_home=<path to the OpenJDK>` and
-`android_home=<path to the SDK>` in `dev.local.conf`; `JAVA_HOME` and `ANDROID_HOME` in the
-environment win over them for one command:
+with platform 37. Where the script does not find them itself, set `java_home` and `android_home`
+(see Development settings below):
 
 ```
 bats tests/foundation/snippets/compile.test.bats
@@ -171,3 +167,26 @@ The first run downloads the sandbox's dependencies and takes a while.
 The six scripts under `scripts/` and `conventions/i18n.md` are **adapted forks** of spine-toolkit's,
 not copies: each records the core file it came from and that file's sha256, and CI goes red when the
 original moves, so a human decides whether the change belongs here.
+
+### Development settings
+
+Settings of this machine for developing the plugin live in two files at the plugin root, read as
+`key=value` lines and never run. `dev.conf` is committed and holds the defaults, with a comment on
+each key. `dev.local.conf` is yours: git ignores it, and a key there wins over `dev.conf`. An
+environment variable wins over both for one command. An empty value counts as unset. The plugin never
+reads either file when it runs for a user.
+
+| key | variable for one command | what it sets | unset |
+|---|---|---|---|
+| `jobs` | `SPINE_TEST_JOBS` | how many test files run at once; more than 1 needs GNU `parallel` (`brew install parallel`) | 1 |
+| `toolkit_core` | `SPINE_TOOLKIT_CORE` | the spine-toolkit checkout the suite reads; relative to the plugin root, or absolute; `~` is not expanded | the spine-toolkit checkout beside this repository |
+| `java_home` | `JAVA_HOME` | the OpenJDK 17 or newer (not GraalVM) for the snippets suite; absolute path | the newest JDK `/usr/libexec/java_home` lists that is not GraalVM, else `java` on `PATH` |
+| `android_home` | `ANDROID_HOME`, then `ANDROID_SDK_ROOT` | the Android SDK with platform 37 for the snippets suite; absolute path | `~/Library/Android/sdk`, else `~/Android/Sdk` |
+
+```
+# dev.local.conf
+jobs=8
+java_home=/path/to/openjdk
+```
+
+`spine-ops/scripts/status.sh` shows each key, its value and where it came from.
