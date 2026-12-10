@@ -157,11 +157,12 @@ beside this repository. A check that needs it skips when there is none.
 
 `all` leaves out the suite that compiles the marked Kotlin blocks in the Gradle sandbox
 (`tests/snippets`). Run it on its own, with an OpenJDK 17 or newer (not GraalVM) and an Android SDK
-with platform 37; set them for the one command if your default JDK is another:
+with platform 37. If your default JDK is another, put `java_home=<path to the OpenJDK>` and
+`android_home=<path to the SDK>` in `dev.local.conf`; `JAVA_HOME` and `ANDROID_HOME` in the
+environment win over them for one command:
 
 ```
-JAVA_HOME=/path/to/openjdk ANDROID_HOME=/path/to/android-sdk \
-  bats tests/foundation/snippets/compile.test.bats
+bats tests/foundation/snippets/compile.test.bats
 ```
 
 The first run downloads the sandbox's dependencies and takes a while.

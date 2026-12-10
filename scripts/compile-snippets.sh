@@ -196,11 +196,19 @@ if [ -n "$emit" ] || [ "$kotlin" -eq 0 ]; then
 fi
 
 # The toolchain: an OpenJDK 17+ (GraalVM's jlink cannot build Android's JDK image), and an SDK with platform 37.
-# JAVA_HOME is taken as given. Without it, on macOS, the JDKs java_home lists, newest first, the
+# The JDK is taken as given: JAVA_HOME, else java_home in dev.local.conf or dev.conf (scripts/lib/dev-conf.sh).
+# With neither, on macOS, the JDKs java_home lists, newest first, the
 # first one 17 or newer that is not GraalVM — the order skills/gradle-toolchain/SKILL.md gives;
 # `java` on PATH is a stub there that runs the newest JDK, GraalVM or not.
 # SNIPPETS_JAVA_HOME_CMD stands in for /usr/libexec/java_home in the tests.
-jdk="${JAVA_HOME:-}"
+# The SDK is ANDROID_HOME, else ANDROID_SDK_ROOT, else android_home in the same files, else the usual folders.
+# shellcheck source=lib/dev-conf.sh
+. "$plugin/scripts/lib/dev-conf.sh"
+jdk=""
+if dev_setting java_home JAVA_HOME; then
+  jdk="$DEV_SETTING_VALUE"
+  echo "compile-snippets: JDK $jdk" >&2
+fi
 java_home_cmd="${SNIPPETS_JAVA_HOME_CMD:-/usr/libexec/java_home}"
 if [ -z "$jdk" ] && [ -x "$java_home_cmd" ]; then
   skipped=""
@@ -216,23 +224,24 @@ if [ -z "$jdk" ] && [ -x "$java_home_cmd" ]; then
     fi
   done < <("$java_home_cmd" -V 2>&1 >/dev/null | sed -n 's/^ *[0-9][^/]* \(\/.*\)$/\1/p')
   [ -z "$skipped" ] || echo "compile-snippets: skipped JDK:$skipped" >&2
-  [ -n "$jdk" ] || die "no JDK 17 or newer that is not GraalVM among those java_home lists:$skipped — set JAVA_HOME to an OpenJDK"
+  [ -n "$jdk" ] || die "no JDK 17 or newer that is not GraalVM among those java_home lists:$skipped — set java_home in dev.local.conf (or JAVA_HOME) to an OpenJDK"
   echo "compile-snippets: JDK $jdk" >&2
 fi
 if [ -z "$jdk" ]; then
-  command -v java >/dev/null 2>&1 || die "no JDK: set JAVA_HOME to an OpenJDK 17 or newer"
+  command -v java >/dev/null 2>&1 || die "no JDK: set java_home in dev.local.conf (or JAVA_HOME) to an OpenJDK 17 or newer"
   jdk="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.home = //p')"
 fi
-[ -f "$jdk/release" ] || die "no JDK at '$jdk': set JAVA_HOME to an OpenJDK 17 or newer"
+[ -f "$jdk/release" ] || die "no JDK at '$jdk': set java_home in dev.local.conf (or JAVA_HOME) to an OpenJDK 17 or newer"
 jv="$(sed -n 's/^JAVA_VERSION="\([0-9]*\).*/\1/p' "$jdk/release")"
 [ -n "$jv" ] && [ "$jv" -ge 17 ] || die "the JDK at $jdk is ${jv:-unreadable}; the sandbox needs 17 or newer"
 ! grep -q '^GRAALVM_VERSION=' "$jdk/release" \
-  || die "the JDK at $jdk is GraalVM, whose jlink cannot build Android's JDK image: point JAVA_HOME at an OpenJDK"
-sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+  || die "the JDK at $jdk is GraalVM, whose jlink cannot build Android's JDK image: point java_home in dev.local.conf (or JAVA_HOME) at an OpenJDK"
+sdk=""
+dev_setting android_home ANDROID_HOME ANDROID_SDK_ROOT && sdk="$DEV_SETTING_VALUE"
 if [ -z "$sdk" ]; then
   for d in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do [ -d "$d" ] && { sdk="$d"; break; }; done
 fi
-[ -n "$sdk" ] && [ -d "$sdk" ] || die "no Android SDK: set ANDROID_HOME"
+[ -n "$sdk" ] && [ -d "$sdk" ] || die "no Android SDK: set android_home in dev.local.conf (or ANDROID_HOME)"
 ls -d "$sdk"/platforms/android-37* >/dev/null 2>&1 \
   || die "the Android SDK at $sdk has no platform 37: sdkmanager \"platforms;android-37.0\""
 [ -x "$sandbox/gradlew" ] || die "no Gradle wrapper at $sandbox/gradlew"

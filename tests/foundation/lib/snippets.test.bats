@@ -9,6 +9,9 @@ setup() {
   FX="$ROOT/tests/foundation/fixtures/snippets"
   SANDBOX="$ROOT/tests/snippets"
   OUT="$BATS_TEST_TMPDIR/units"
+  # An empty folder stands for the plugin root, so the owner's own dev.local.conf never reaches a test.
+  mkdir -p "$BATS_TEST_TMPDIR/conf"
+  export SPINE_DEV_CONF_DIR="$BATS_TEST_TMPDIR/conf"
 }
 
 @test "the version catalog pins the majors the skills teach" {
@@ -146,6 +149,35 @@ jdk_at() {   # <dir> <version> [release line]
   run env JAVA_HOME="$BATS_TEST_TMPDIR/jdk" ANDROID_HOME="$BATS_TEST_TMPDIR/sdk" "$SNIP" "$FX/fails"
   [ "$status" -eq 2 ] || { echo "status $status: $output"; return 1; }
   grep -qF 'has no platform 37: sdkmanager "platforms;android-37.0"' <<<"$output" || { echo "$output"; return 1; }
+}
+
+@test "java_home from dev.local.conf is the JDK checked" {
+  jdk_at "$BATS_TEST_TMPDIR/j" 11.0.2
+  echo "java_home=$BATS_TEST_TMPDIR/j" > "$SPINE_DEV_CONF_DIR/dev.local.conf"
+  printf '#!/bin/sh\ntouch "%s/marker"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/java_home"
+  chmod +x "$BATS_TEST_TMPDIR/java_home"
+  run env -u JAVA_HOME SNIPPETS_JAVA_HOME_CMD="$BATS_TEST_TMPDIR/java_home" "$SNIP" "$FX/fails"
+  [ "$status" -eq 2 ] && grep -qF 'is 11; the sandbox needs 17 or newer' <<<"$output" || { echo "status $status: $output"; return 1; }
+  [ ! -e "$BATS_TEST_TMPDIR/marker" ] || { echo "the JDK search ran although java_home is set"; return 1; }
+}
+
+@test "JAVA_HOME wins over java_home in the file" {
+  jdk_at "$BATS_TEST_TMPDIR/old" 11.0.2
+  jdk_at "$BATS_TEST_TMPDIR/new" 21.0.4
+  echo "java_home=$BATS_TEST_TMPDIR/old" > "$SPINE_DEV_CONF_DIR/dev.local.conf"
+  mkdir -p "$BATS_TEST_TMPDIR/sdk/platforms/android-36"
+  run env JAVA_HOME="$BATS_TEST_TMPDIR/new" ANDROID_HOME="$BATS_TEST_TMPDIR/sdk" "$SNIP" "$FX/fails"
+  grep -qxF "compile-snippets: JDK $BATS_TEST_TMPDIR/new" <<<"$output" || { echo "status $status: $output"; return 1; }
+  ! grep -qF 'is 11' <<<"$output" || { echo "the file's JDK was checked: $output"; return 1; }
+}
+
+@test "android_home from dev.local.conf is the SDK checked" {
+  fake_jdk 21.0.4
+  mkdir -p "$BATS_TEST_TMPDIR/sdk/platforms/android-36"
+  echo "android_home=$BATS_TEST_TMPDIR/sdk" > "$SPINE_DEV_CONF_DIR/dev.local.conf"
+  run env -u ANDROID_HOME -u ANDROID_SDK_ROOT JAVA_HOME="$BATS_TEST_TMPDIR/jdk" "$SNIP" "$FX/fails"
+  [ "$status" -eq 2 ] || { echo "status $status: $output"; return 1; }
+  grep -qF "the Android SDK at $BATS_TEST_TMPDIR/sdk has no platform 37" <<<"$output" || { echo "$output"; return 1; }
 }
 
 @test "a root without skills, or a non-empty --emit-only directory, is an error" {
