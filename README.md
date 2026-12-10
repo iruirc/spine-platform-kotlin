@@ -143,7 +143,8 @@ scripts/lint-core-refs.sh . --core "$(. scripts/lib/dev-conf.sh && dev_toolkit_c
 
 The suite runs one test file at a time. With GNU `parallel` installed (`brew install parallel`),
 `jobs=<N>` in `dev.local.conf` at the plugin root (git ignores it) runs N files at once; `dev.conf`
-holds the committed default, and `SPINE_TEST_JOBS=<N>` overrides both for one run. The snippets suite below stays one file at a time.
+holds the committed default, and `SPINE_TEST_JOBS=<N>` overrides both for one run. The snippets
+suite below stays one file at a time.
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, that every skill has Codex UI metadata, and that toolkit-driven

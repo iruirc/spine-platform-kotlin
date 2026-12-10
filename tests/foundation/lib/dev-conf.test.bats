@@ -162,6 +162,13 @@ scratch_plugin() {
   [ "$(dev_toolkit_core)" = "$P/../x" ]
 }
 
+@test "a relative toolkit_core with a colon is resolved from the plugin root" {
+  scratch_plugin
+  printf 'toolkit_core=a:/b\n' > "$P/dev.local.conf"
+  . "$P/scripts/lib/dev-conf.sh"
+  [ "$(dev_toolkit_core)" = "$P/a:/b" ]
+}
+
 @test "an absolute toolkit_core is taken as it is" {
   scratch_plugin
   printf 'toolkit_core=/abs/core\n' > "$P/dev.local.conf"

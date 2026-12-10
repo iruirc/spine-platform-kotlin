@@ -10,6 +10,7 @@
 #   dev_toolkit_core                 prints the spine-toolkit checkout this platform's tests read and
 #       returns 0: toolkit_core (env SPINE_TOOLKIT_CORE), a relative value from a file taken from the
 #       plugin root, not from the cwd; with nothing set, ../spine-toolkit beside the plugin root.
+#       A relative value is resolved from the plugin root even under SPINE_DEV_CONF_DIR.
 #
 # Order, first one that gives a non-empty value wins:
 #   1. the env vars named after the key, in the order given (an empty one counts as unset);
@@ -76,10 +77,14 @@ dev_setting() {
 
 dev_toolkit_core() {
   if dev_setting toolkit_core SPINE_TOOLKIT_CORE; then
-    case "$DEV_SETTING_SOURCE:$DEV_SETTING_VALUE" in
-      SPINE_TOOLKIT_CORE:*|*:/*) printf '%s\n' "$DEV_SETTING_VALUE" ;;
-      *) printf '%s\n' "$_dev_conf_root/$DEV_SETTING_VALUE" ;;
-    esac
+    if [ "$DEV_SETTING_SOURCE" = SPINE_TOOLKIT_CORE ]; then
+      printf '%s\n' "$DEV_SETTING_VALUE"
+    else
+      case "$DEV_SETTING_VALUE" in
+        /*) printf '%s\n' "$DEV_SETTING_VALUE" ;;
+        *) printf '%s\n' "$_dev_conf_root/$DEV_SETTING_VALUE" ;;
+      esac
+    fi
   else
     printf '%s\n' "$_dev_conf_root/../spine-toolkit"
   fi
