@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# changed: always
 # changed: sweep skills agents
 # Split from skills.test.bats: the tests that walk skills/ and agents/.
 

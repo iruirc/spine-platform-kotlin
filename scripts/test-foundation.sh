@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adapted from spine-toolkit scripts/test-foundation.sh sha256:681560e95d1221606465ccce7616b8d28463873ded88bbf74b99a2fd4158a799
+# Adapted from spine-toolkit scripts/test-foundation.sh sha256:f574f29d7be468af8697332d7b654ab0ff8a71baf8508b8fdcaf947a1b03d981
 # Adapted from spine-toolkit's test runner. Plugins share no code; update both or neither.
 # Run Foundation bats tests.
 # Usage: scripts/test-foundation.sh [unit|all|snippets|changed [--list]|verified|touched [<file>...]]
@@ -34,6 +34,18 @@
 #   all      when green and the tree did not change during the run, records the tree it verified
 #            in .git/spine-verified-trees (the git common dir), the last 20 trees, newest last.
 #            `snippets` and `unit` record nothing.
+# A test file with '# changed: always' in its first 10 lines joins the selection of touched (with and
+#   without files), changed (--list included) and verified whenever at least one file changed, even
+#   when the change selected nothing; with nothing changed nothing runs. A selection that is a whole
+#   directory gets nothing added. all and unit are as they were. It adds to the tests that read the
+#   spine-toolkit checkout, never replaces them, and sits beside a '# changed: sweep' mark in the
+#   same file.
+# SPINE_TEST_JOBS=N runs the test files of unit, all, changed, touched and verified in parallel, N at
+#   a time: bats gets --jobs N --no-parallelize-within-files. Unset, empty or 1 runs the files one at
+#   a time, the default; the script never counts cores. Parallel runs need GNU parallel on PATH; with
+#   N above 1 and none, it says so on stderr and runs one at a time. 0, or anything that is not a
+#   whole number, is an error: the script exits 2 and runs nothing, changed --list included.
+#   `snippets` is Gradle and stays sequential whatever the value.
 set -euo pipefail
 
 target="${1:-all}"
@@ -44,6 +56,31 @@ if ! command -v bats >/dev/null 2>&1; then
   echo "error: bats-core not on PATH. install: brew install bats-core" >&2
   exit 3
 fi
+
+# Prints the extra bats arguments SPINE_TEST_JOBS asks for, one per line: nothing, or --jobs, N and
+# --no-parallelize-within-files. Returns 2 on a value that is not a whole number of 1 or more.
+bats_jobs_args() {
+  local v="${SPINE_TEST_JOBS:-}"
+  [ -n "$v" ] || return 0
+  case "$v" in
+    *[!0-9]*) v="" ;;
+  esac
+  if [ -z "$v" ] || [ "$((10#$v))" -lt 1 ]; then
+    echo "test-foundation: SPINE_TEST_JOBS must be a whole number of 1 or more, got '$SPINE_TEST_JOBS'" >&2
+    return 2
+  fi
+  v="$((10#$v))"
+  [ "$v" -gt 1 ] || return 0
+  if ! command -v parallel >/dev/null 2>&1; then
+    echo "test-foundation: SPINE_TEST_JOBS=$v, but GNU parallel is not on PATH; running files one at a time" >&2
+    return 0
+  fi
+  printf '%s\n' --jobs "$v" --no-parallelize-within-files
+}
+
+jobs_args=()
+jobs_out="$(bats_jobs_args)" || exit 2
+while IFS= read -r a; do [ -z "$a" ] || jobs_args+=("$a"); done <<< "$jobs_out"
 
 # `all` differs from `unit` only when an integration suite exists; core has none
 # today, and an `all` hard-coded to lib/ would silently not run one that appears.
@@ -153,6 +190,38 @@ changed_suites() {   # <label> <toolkit>
     return 0
   fi
   printf '%s\n' "$selected" | sed '/^$/d' | sort -u
+}
+
+# Prints the test files of every suite `all` runs that carry '# changed: always' in their first 10
+# lines, one absolute path per line, sorted. The mark is for cheap checks that walk directories, the
+# ones no single change selects by name because most edits in what they walk are named in no test,
+# the tests themselves included. A file with the mark runs on every change, so an expensive one makes
+# every `touched` expensive.
+always_tests() {
+  local f tests line
+  tests=("$lib"/*.bats)
+  [ -d "$root/tests/foundation/integration" ] && tests+=("$root/tests/foundation/integration"/*.bats)
+  for f in "${tests[@]}"; do
+    [ -f "$f" ] || continue
+    line="$(head -10 "$f" | grep -E '^# changed: always([[:blank:]]|$)' | head -1 || true)"
+    if [ -n "$line" ]; then printf '%s\n' "$f"; fi
+  done | sort -u
+}
+
+# Reads a selection, bats arguments one per line, from stdin and prints it with the always tests
+# added, sorted and without repeats, and says so on stderr as '<label>: always -> <names>'. A
+# selection with a directory in it is a whole suite and is printed as it came. The callers pipe
+# through it only when some file changed.
+with_always() {   # <label>
+  local label="$1" sel line extra
+  sel="$(cat)"
+  while IFS= read -r line; do
+    if [ -n "$line" ] && [ -d "$line" ]; then printf '%s\n' "$sel"; return 0; fi
+  done <<< "$sel"
+  extra="$(always_tests)"
+  if [ -z "$extra" ]; then printf '%s\n' "$sel" | sed '/^$/d'; return 0; fi
+  echo "$label: always -> $(printf '%s\n' "$extra" | sed 's|.*/||' | tr '\n' ' ' | sed 's/ $//')" >&2
+  { printf '%s\n' "$sel"; printf '%s\n' "$extra"; } | sed '/^$/d' | sort -u
 }
 
 # Prints the files of the repo that differ from HEAD - what the next commit would hold: staged,
@@ -300,11 +369,11 @@ verified_files() {   # <tree>
 }
 
 case "$target" in
-  unit) bats "$lib" ;;
+  unit) bats ${jobs_args[@]+"${jobs_args[@]}"} "$lib" ;;
   all)
     before="$(worktree_tree || true)"
     rc=0
-    bats "${suites[@]}" || rc=$?
+    bats ${jobs_args[@]+"${jobs_args[@]}"} "${suites[@]}" || rc=$?
     after="$(worktree_tree || true)"
     if [ "$rc" -eq 0 ] && [ -n "$before" ] && [ "$before" = "$after" ]; then
       record_green_tree "$before" || echo "test-foundation: could not record the verified tree" >&2
@@ -315,6 +384,9 @@ case "$target" in
   changed)
     files="$(diff_files "$root" "${TEST_BASE:-main}")" || exit 2
     list="$(printf '%s\n' "$files" | sed '/^$/d' | changed_suites changed beside)"
+    # A change in the spine-toolkit checkout alone selects the whole lib, which has the always
+    # tests already; only a change here adds them.
+    if [ -n "$files" ]; then list="$(printf '%s\n' "$list" | with_always changed)"; fi
     if [ "${2:-}" = "--list" ]; then
       [ -z "$list" ] || printf '%s\n' "$list"
       exit 0
@@ -322,7 +394,7 @@ case "$target" in
     [ -n "$list" ] || exit 0
     chosen=()
     while IFS= read -r s; do chosen+=("$s"); done <<< "$list"
-    bats "${chosen[@]}" ;;
+    bats ${jobs_args[@]+"${jobs_args[@]}"} "${chosen[@]}" ;;
   touched)
     shift
     if [ "$#" -eq 0 ]; then
@@ -334,14 +406,14 @@ case "$target" in
       fi
       set -- "${files[@]}"
     fi
-    list="$(touched_suites "$@")"
+    list="$(touched_suites "$@" | with_always touched)"
     if [ -z "$list" ]; then
       echo "touched: no test names these files" >&2
       exit 0
     fi
     chosen=()
     while IFS= read -r s; do chosen+=("$s"); done <<< "$list"
-    bats "${chosen[@]}" ;;
+    bats ${jobs_args[@]+"${jobs_args[@]}"} "${chosen[@]}" ;;
   verified)
     before="$(worktree_tree)" || {
       echo "verified: the script is not at the repository top level" >&2; exit 2; }
@@ -352,12 +424,12 @@ case "$target" in
       echo "verified: nothing differs from the verified tree $base" >&2
       exit 0
     fi
-    list="$(printf '%s\n' "$files" | changed_suites verified core-tests)"
+    list="$(printf '%s\n' "$files" | changed_suites verified core-tests | with_always verified)"
     rc=0
     if [ -n "$list" ]; then
       chosen=()
       while IFS= read -r s; do chosen+=("$s"); done <<< "$list"
-      bats "${chosen[@]}" || rc=$?
+      bats ${jobs_args[@]+"${jobs_args[@]}"} "${chosen[@]}" || rc=$?
     fi
     after="$(worktree_tree || true)"
     if [ "$rc" -eq 0 ] && [ "$before" = "$after" ]; then

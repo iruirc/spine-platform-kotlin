@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# changed: always
 # A test that walks a source tree is a sweep: it carries '# changed: sweep <dir>...' naming each
 # directory it walks, and `scripts/test-foundation.sh changed` runs it for a change under one of
 # them. Walking means a glob over the directory, a find or a for loop in it, an agent or a skill

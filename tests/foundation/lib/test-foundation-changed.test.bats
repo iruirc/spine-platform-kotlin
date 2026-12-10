@@ -9,6 +9,7 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
+  unset SPINE_TEST_JOBS
   ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
   R="$BATS_TEST_TMPDIR/my repo"
   mkdir -p "$BATS_TEST_TMPDIR/empty-core"
@@ -462,4 +463,159 @@ with_integration() {
   changed
   [ "$status" -eq 0 ]
   [ "$(names)" = "quiet.test.bats" ]
+}
+
+# A test file with the always mark, committed and made part of main, so that it is in the merge base
+# and the mark is not itself a change. Only the always tests call it.
+mark_always() {
+  printf '#!/usr/bin/env bats\n# changed: always\n' >"$R/tests/foundation/lib/always.test.bats"
+  commit always
+  git -C "$R" branch -f main HEAD
+}
+
+@test "changed lists the always tests beside the named ones" {
+  mark_always
+  echo more >>"$R/scripts/a.sh"
+  changed
+  [ "$status" -eq 0 ]
+  [ "$(names)" = $'a.test.bats\nalways.test.bats\nwith space.test.bats' ]
+  [[ "$stderr_text" == *"changed: always -> always.test.bats"* ]] || false
+}
+
+@test "changed runs the always tests when the change selects nothing" {
+  mark_always
+  echo more >>"$R/scripts/orphan.sh"
+  changed
+  [ "$status" -eq 0 ]
+  [ "$(names)" = "always.test.bats" ]
+  [[ "$stderr_text" == *"changed: scripts/orphan.sh -> no test names it"* ]] || false
+  [[ "$stderr_text" == *"changed: always -> always.test.bats"* ]] || false
+}
+
+@test "changed with a removed test file as the only change adds the always tests" {
+  mark_always
+  git -C "$R" rm -q tests/foundation/lib/other.test.bats
+  changed
+  [ "$status" -eq 0 ]
+  [ "$(names)" = "always.test.bats" ]
+  [[ "$stderr_text" == *"other.test.bats -> removed, nothing to run"* ]] || false
+}
+
+@test "a file keeps its sweep mark and takes the always mark beside it" {
+  printf '#!/usr/bin/env bats\n# changed: always\n# changed: sweep skills\n' >"$R/tests/foundation/lib/both.test.bats"
+  commit both
+  git -C "$R" branch -f main HEAD
+  echo more >>"$R/skills/arch-mvvm/SKILL.md"
+  changed
+  [ "$status" -eq 0 ]
+  [ "$(names)" = $'both.test.bats\nmvvm.test.bats\nsweep-skills.test.bats' ]
+  git -C "$R" checkout -q -- skills
+  echo more >>"$R/agents/kotlin-reviewer.md"
+  changed
+  [ "$(names)" = $'both.test.bats\nsweep.test.bats' ]
+}
+
+@test "touched with no arguments adds the always tests" {
+  mark_always
+  echo more >>"$R/scripts/a.sh"
+  touched
+  [ "$status" -eq 0 ]
+  [ "$(names)" = $'a.test.bats\nalways.test.bats\nwith space.test.bats' ]
+  [[ "$stderr_text" == *"touched: always -> always.test.bats"* ]] || false
+}
+
+@test "touched with files adds the always tests even when no test names them" {
+  mark_always
+  echo more >>"$R/README.md"
+  touched README.md
+  [ "$status" -eq 0 ]
+  [ "$(names)" = "always.test.bats" ]
+  [[ "$stderr_text" == *"touched: README.md -> no test names it"* ]] || false
+  [[ "$stderr_text" == *"touched: always -> always.test.bats"* ]] || false
+  [[ "$stderr_text" != *"touched: no test names these files"* ]] || false
+}
+
+@test "always adds to the SPINE_TOOLKIT_CORE tests, never replaces them" {
+  printf '# reads SPINE_TOOLKIT_CORE\n' >"$R/tests/foundation/lib/toolkit.test.bats"
+  commit core-test
+  mark_always
+  echo more >>"$R/README.md"
+  touched README.md
+  [ "$status" -eq 0 ]
+  [ "$(names)" = $'always.test.bats\ntoolkit.test.bats' ]
+  [[ "$stderr_text" == *"touched: tests that read the spine-toolkit checkout -> toolkit.test.bats"* ]] || false
+  [[ "$stderr_text" == *"touched: always -> always.test.bats"* ]] || false
+}
+
+@test "a changed always test appears once" {
+  mark_always
+  echo more >>"$R/tests/foundation/lib/always.test.bats"
+  touched
+  [ "$status" -eq 0 ]
+  [ "$(names)" = "always.test.bats" ]
+  changed
+  [ "$(names)" = "always.test.bats" ]
+}
+
+@test "a helper change runs the whole lib, with nothing added" {
+  mark_always
+  echo more >>"$R/tests/foundation/helpers/h.bash"
+  changed
+  [ "$status" -eq 0 ]
+  [ "$output" = "$R/tests/foundation/lib" ]
+  [[ "$stderr_text" != *"always ->"* ]] || false
+  echo more >>"$R/tests/foundation/fixtures/f.txt"
+  touched
+  [ "$output" = "$R/tests/foundation/lib" ]
+  [[ "$stderr_text" != *"always ->"* ]] || false
+}
+
+@test "a change in the toolkit beside adds no always test: it selects the whole lib" {
+  mark_always
+  C="$BATS_TEST_TMPDIR/core"
+  mkdir -p "$C"
+  echo c >"$C/file"
+  git -C "$C" init -q -b main
+  git -C "$C" add -A
+  git -C "$C" -c user.name=t -c user.email=t@t commit -qm base
+  git -C "$C" checkout -q -b work
+  echo more >>"$C/file"
+  SPINE_TOOLKIT_CORE="$C" changed
+  [ "$status" -eq 0 ]
+  [ "$output" = "$R/tests/foundation/lib" ]
+  [[ "$stderr_text" != *"always ->"* ]] || false
+}
+
+@test "an always test of integration/ is found" {
+  with_integration
+  printf '#!/usr/bin/env bats\n# changed: always\n' >"$R/tests/foundation/integration/always-int.test.bats"
+  commit always-int
+  git -C "$R" branch -f main HEAD
+  echo more >>"$R/README.md"
+  touched README.md
+  [ "$status" -eq 0 ]
+  [ "$(names)" = "always-int.test.bats" ]
+}
+
+@test "nothing changed runs no always test" {
+  mark_always
+  changed
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  touched
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [[ "$stderr_text" == *"touched: nothing differs from HEAD"* ]] || false
+}
+
+@test "a mark below line 10 is not read" {
+  printf '#!/usr/bin/env bats\n%s\n# changed: always\n' "$(seq 1 9 | sed 's/^/# l/')" \
+    >"$R/tests/foundation/lib/late.test.bats"
+  commit late
+  git -C "$R" branch -f main HEAD
+  echo more >>"$R/scripts/orphan.sh"
+  changed
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [[ "$stderr_text" != *"always ->"* ]] || false
 }

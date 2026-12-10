@@ -7,6 +7,7 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
+  unset SPINE_TEST_JOBS
   ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
   R="$BATS_TEST_TMPDIR/my repo"
   S="$R/.git/spine-verified-trees"
@@ -322,4 +323,162 @@ verified_all() {
   run --separate-stderr "$R/scripts/test-foundation.sh" verified
   [ "$status" -eq 0 ]
   [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(printf '%s\n' "$R/tests/foundation/lib/guide.test.bats" "$R/tests/foundation/lib/toolkit.test.bats")" ]
+}
+
+@test "verified adds the always tests beside the named ones" {
+  guide_pair
+  printf '#!/usr/bin/env bats\n# changed: always\n' >"$R/tests/foundation/lib/always.test.bats"
+  commit always
+  verified_all
+  a="$(tree)"
+  echo more >>"$R/docs/guide.md"
+  commit
+  run --separate-stderr "$R/scripts/test-foundation.sh" verified
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(printf '%s\n' "$R/tests/foundation/lib/always.test.bats" "$R/tests/foundation/lib/guide.test.bats" "$R/tests/foundation/lib/toolkit.test.bats")" ]
+  [[ "$stderr" == *"verified: always -> always.test.bats"* ]] || false
+  [ "$(tail -1 "$S")" = "$(tree) via $a" ]
+}
+
+@test "verified: always adds to the SPINE_TOOLKIT_CORE tests when the change selects nothing" {
+  printf '#!/usr/bin/env bats\n# changed: always\n' >"$R/tests/foundation/lib/always.test.bats"
+  commit always
+  verified_all
+  a="$(tree)"
+  mkdir -p "$R/docs" && echo x >"$R/docs/nothing.md"
+  commit
+  run --separate-stderr "$R/scripts/test-foundation.sh" verified
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(printf '%s\n' "$R/tests/foundation/lib/always.test.bats" "$R/tests/foundation/lib/toolkit.test.bats")" ]
+  [[ "$stderr" == *"verified: tests that read the spine-toolkit checkout -> toolkit.test.bats"* ]] || false
+  [[ "$stderr" == *"verified: always -> always.test.bats"* ]] || false
+  [ "$(tail -1 "$S")" = "$(tree) via $a" ]
+}
+
+@test "verified runs no always test when a change selects the whole lib" {
+  guide_pair
+  printf '#!/usr/bin/env bats\n# changed: always\n' >"$R/tests/foundation/lib/always.test.bats"
+  commit always
+  verified_all
+  mkdir -p "$R/tests/foundation/fixtures" && echo f >"$R/tests/foundation/fixtures/f.txt"
+  commit
+  run --separate-stderr "$R/scripts/test-foundation.sh" verified
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$R/tests/foundation/lib" ]
+  [[ "$stderr" != *"always ->"* ]] || false
+}
+
+@test "verified on the verified tree runs no always test" {
+  printf '#!/usr/bin/env bats\n# changed: always\n' >"$R/tests/foundation/lib/always.test.bats"
+  commit always
+  verified_all
+  run --separate-stderr "$R/scripts/test-foundation.sh" verified
+  [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
+}
+
+# A `parallel` first on PATH, so SPINE_TEST_JOBS finds one.
+fake_parallel() {
+  printf '#!/bin/sh\nexit 0\n' >"$BATS_TEST_TMPDIR/bin/parallel"
+  chmod +x "$BATS_TEST_TMPDIR/bin/parallel"
+}
+
+# Hides a real `parallel` without hiding bash, git or bats that live beside it: each PATH directory
+# holding one is replaced by a shadow directory with a symlink to everything in it but `parallel`.
+hide_parallel() {
+  local i=0 d e new="" IFS=:
+  for d in $PATH; do
+    if [ -x "$d/parallel" ] && [ ! -d "$d/parallel" ]; then
+      i=$((i + 1))
+      mkdir -p "$BATS_TEST_TMPDIR/shadow-$i"
+      for e in "$d"/*; do
+        [ "${e##*/}" = parallel ] || ln -s "$e" "$BATS_TEST_TMPDIR/shadow-$i/${e##*/}"
+      done
+      d="$BATS_TEST_TMPDIR/shadow-$i"
+    fi
+    new="${new:+$new:}$d"
+  done
+  PATH="$new"
+}
+
+@test "without SPINE_TEST_JOBS no --jobs is passed" {
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
+}
+
+@test "SPINE_TEST_JOBS=1 passes no --jobs even with parallel on PATH" {
+  fake_parallel
+  SPINE_TEST_JOBS=1 run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
+}
+
+@test "an empty SPINE_TEST_JOBS counts as unset" {
+  fake_parallel
+  SPINE_TEST_JOBS= run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
+}
+
+# The args hold --jobs, 4, --no-parallelize-within-files in that order, first of all.
+jobs_first() {
+  [ "$(sed -n 1,3p "$BATS_TEST_TMPDIR/bats-args")" = "$(printf '%s\n' --jobs 4 --no-parallelize-within-files)" ]
+  [ "$(sed -n 4p "$BATS_TEST_TMPDIR/bats-args")" != "" ]
+}
+
+@test "SPINE_TEST_JOBS=4 with parallel passes --jobs 4 --no-parallelize-within-files to every mode" {
+  fake_parallel
+  export SPINE_TEST_JOBS=4
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_first
+  run "$R/scripts/test-foundation.sh" unit
+  [ "$status" -eq 0 ]
+  jobs_first
+  run "$R/scripts/test-foundation.sh" touched tests/foundation/lib/a.test.bats
+  [ "$status" -eq 0 ]
+  jobs_first
+  git -C "$R" checkout -q -b work
+  echo more >>"$R/tests/foundation/lib/a.test.bats"
+  commit
+  TEST_BASE=main run "$R/scripts/test-foundation.sh" changed
+  [ "$status" -eq 0 ]
+  jobs_first
+  verified_all
+  echo more >>"$R/tests/foundation/lib/a.test.bats"
+  commit
+  run "$R/scripts/test-foundation.sh" verified
+  [ "$status" -eq 0 ]
+  jobs_first
+}
+
+@test "snippets passes no --jobs: Gradle stays sequential" {
+  fake_parallel
+  SPINE_TEST_JOBS=4 run "$R/scripts/test-foundation.sh" snippets
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$R/tests/foundation/snippets" ]
+}
+
+@test "SPINE_TEST_JOBS=4 without parallel warns and runs files one at a time" {
+  hide_parallel
+  [ -z "$(command -v parallel || true)" ]
+  SPINE_TEST_JOBS=4 run --separate-stderr "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$stderr" = "test-foundation: SPINE_TEST_JOBS=4, but GNU parallel is not on PATH; running files one at a time" ]
+  [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
+}
+
+@test "a bad SPINE_TEST_JOBS exits 2 and runs nothing" {
+  local v
+  for v in 0 abc -3 4x ' 4'; do
+    SPINE_TEST_JOBS="$v" run --separate-stderr "$R/scripts/test-foundation.sh" all
+    [ "$status" -eq 2 ]
+    [[ "$stderr" == *"SPINE_TEST_JOBS must be a whole number of 1 or more, got '$v'"* ]] || false
+    [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
+    SPINE_TEST_JOBS="$v" run --separate-stderr "$R/scripts/test-foundation.sh" changed --list
+    [ "$status" -eq 2 ]
+    [[ "$stderr" == *"got '$v'"* ]] || false
+    [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
+  done
 }

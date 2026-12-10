@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# changed: always
 # bash 3.2, macOS's /bin/bash, does not stop a bats test on a failing `[[ ]]` that is not its last
 # command, so an assertion written as a bare `[[ ]]` line passes whatever it tests. Each one carries
 # `|| false`, or another `||`, to fail the test. Lines inside a heredoc are text, not assertions.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# changed: always
 # changed: sweep conventions
 # The six adapted forks each record the core file they came from and that file's
 # sha256. Equality with core is the wrong test — some forks differ on purpose — so
