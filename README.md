@@ -142,8 +142,9 @@ scripts/lint-core-refs.sh . --core "$SPINE_TOOLKIT_CORE"
 ```
 
 The suite runs one test file at a time. With GNU `parallel` installed (`brew install parallel`),
-`SPINE_TEST_JOBS=<N>` runs N files at once; put `export SPINE_TEST_JOBS=<N>` in `~/.zshrc` to keep
-it. The snippets suite below stays one file at a time.
+`jobs=<N>` in `tests/foundation/settings.local.conf` (git ignores it) runs N files at once;
+`tests/foundation/settings.conf` holds the committed default, and `SPINE_TEST_JOBS=<N>` overrides
+both for one run. The snippets suite below stays one file at a time.
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, that every skill has Codex UI metadata, and that toolkit-driven

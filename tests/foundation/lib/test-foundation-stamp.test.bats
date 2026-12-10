@@ -465,7 +465,7 @@ jobs_first() {
   [ -z "$(command -v parallel || true)" ]
   SPINE_TEST_JOBS=4 run --separate-stderr "$R/scripts/test-foundation.sh" all
   [ "$status" -eq 0 ]
-  [ "$stderr" = "test-foundation: SPINE_TEST_JOBS=4, but GNU parallel is not on PATH; running files one at a time" ]
+  [ "$stderr" = "test-foundation: jobs=4 (from SPINE_TEST_JOBS), but GNU parallel is not on PATH; running files one at a time" ]
   [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
 }
 
@@ -474,11 +474,147 @@ jobs_first() {
   for v in 0 abc -3 4x ' 4'; do
     SPINE_TEST_JOBS="$v" run --separate-stderr "$R/scripts/test-foundation.sh" all
     [ "$status" -eq 2 ]
-    [[ "$stderr" == *"SPINE_TEST_JOBS must be a whole number of 1 or more, got '$v'"* ]] || false
+    [ "$stderr" = "test-foundation: jobs must be a whole number of 1 or more, got '$v' (from SPINE_TEST_JOBS)" ]
     [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
     SPINE_TEST_JOBS="$v" run --separate-stderr "$R/scripts/test-foundation.sh" changed --list
     [ "$status" -eq 2 ]
-    [[ "$stderr" == *"got '$v'"* ]] || false
+    [ "$stderr" = "test-foundation: jobs must be a whole number of 1 or more, got '$v' (from SPINE_TEST_JOBS)" ]
     [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
   done
+}
+
+# The settings files sit in the test repository's tests/foundation/, never in the real one.
+conf() {
+  printf '%s\n' "${@:2}" >"$R/tests/foundation/$1"
+}
+
+jobs_args_of() {
+  [ "$(sed -n 1,3p "$BATS_TEST_TMPDIR/bats-args")" = "$(printf '%s\n' --jobs "$1" --no-parallelize-within-files)" ]
+}
+
+@test "no settings files and no env pass no --jobs" {
+  fake_parallel
+  [ ! -e "$R/tests/foundation/settings.conf" ]
+  [ ! -e "$R/tests/foundation/settings.local.conf" ]
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
+}
+
+@test "settings.conf with jobs=4 passes --jobs 4" {
+  fake_parallel
+  conf settings.conf 'jobs=4'
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_args_of 4
+}
+
+@test "settings.local.conf wins over settings.conf" {
+  fake_parallel
+  conf settings.conf 'jobs=4'
+  conf settings.local.conf 'jobs=6'
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_args_of 6
+}
+
+@test "a local file without a jobs line falls through to settings.conf" {
+  fake_parallel
+  conf settings.conf 'jobs=4'
+  conf settings.local.conf '# nothing here' 'other=2'
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_args_of 4
+}
+
+@test "SPINE_TEST_JOBS wins over both files" {
+  fake_parallel
+  conf settings.conf 'jobs=4'
+  conf settings.local.conf 'jobs=6'
+  SPINE_TEST_JOBS=3 run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_args_of 3
+}
+
+@test "an empty SPINE_TEST_JOBS falls through to the local file" {
+  fake_parallel
+  conf settings.conf 'jobs=4'
+  conf settings.local.conf 'jobs=6'
+  SPINE_TEST_JOBS= run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_args_of 6
+}
+
+@test "a settings file takes comments, blank lines, blanks around = and the last jobs line" {
+  fake_parallel
+  conf settings.conf '# jobs=9' '' '   # jobs=8' 'jobsx=9' '  jobs = 2  ' '	jobs	=	5	' 'Jobs=7' 'unknown=1'
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_args_of 5
+}
+
+@test "a jobsx line alone does not set jobs" {
+  fake_parallel
+  conf settings.conf 'jobsx=9' 'xjobs=9'
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
+}
+
+@test "a settings file is read, not executed" {
+  fake_parallel
+  conf settings.conf 'jobs=4' "touch '$BATS_TEST_TMPDIR/executed'" '$(touch '"'$BATS_TEST_TMPDIR/executed2'"')'
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  jobs_args_of 4
+  [ ! -e "$BATS_TEST_TMPDIR/executed" ]
+  [ ! -e "$BATS_TEST_TMPDIR/executed2" ]
+}
+
+@test "a bad value in the local file exits 2 and names the file" {
+  local v
+  conf settings.conf 'jobs=4'
+  for v in 0 abc -3 4x; do
+    conf settings.local.conf "jobs=$v"
+    run --separate-stderr "$R/scripts/test-foundation.sh" all
+    [ "$status" -eq 2 ]
+    [ "$stderr" = "test-foundation: jobs must be a whole number of 1 or more, got '$v' (from tests/foundation/settings.local.conf)" ]
+    [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
+    run --separate-stderr "$R/scripts/test-foundation.sh" changed --list
+    [ "$status" -eq 2 ]
+    [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
+  done
+}
+
+@test "a bad value in settings.conf exits 2 and names the file" {
+  conf settings.conf 'jobs=many'
+  run --separate-stderr "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 2 ]
+  [ "$stderr" = "test-foundation: jobs must be a whole number of 1 or more, got 'many' (from tests/foundation/settings.conf)" ]
+  [ ! -e "$BATS_TEST_TMPDIR/bats-args" ]
+}
+
+@test "jobs=4 from settings.conf without parallel warns and names the file" {
+  hide_parallel
+  [ -z "$(command -v parallel || true)" ]
+  conf settings.conf 'jobs=4'
+  run --separate-stderr "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$stderr" = "test-foundation: jobs=4 (from tests/foundation/settings.conf), but GNU parallel is not on PATH; running files one at a time" ]
+  [ "$(grep -c -- '--jobs' "$BATS_TEST_TMPDIR/bats-args" || true)" -eq 0 ]
+}
+
+@test "a local settings file does not change the tree a green all records" {
+  printf '/tests/foundation/settings.local.conf\n' >"$R/.gitignore"
+  git -C "$R" add -A
+  git -C "$R" -c user.name=t -c user.email=t@t commit -qm ignore
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  local without
+  without="$(tail -1 "$S")"
+  conf settings.local.conf 'jobs=1'
+  run "$R/scripts/test-foundation.sh" all
+  [ "$status" -eq 0 ]
+  [ "$(tail -1 "$S")" = "$without" ]
+  [ "$(tail -1 "$S")" = "$(git -C "$R" rev-parse 'HEAD^{tree}')" ]
 }

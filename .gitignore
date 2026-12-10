@@ -5,3 +5,5 @@ tests/snippets/.gradle/
 tests/snippets/.kotlin/
 tests/snippets/build/
 tests/snippets/*/build/
+# Per-machine test runner settings, see tests/foundation/settings.conf.
+/tests/foundation/settings.local.conf

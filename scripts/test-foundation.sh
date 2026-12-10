@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adapted from spine-toolkit scripts/test-foundation.sh sha256:ce13b2fddc4818e42dbec5f6ac614e41c6fcdd884f2fd226363e2fc4dd1e3051
+# Adapted from spine-toolkit scripts/test-foundation.sh sha256:299a88efce177d829ef85679a71a8959a20259de88e96146186fcbf9cfc07553
 # Adapted from spine-toolkit's test runner. Plugins share no code; update both or neither.
 # Run Foundation bats tests.
 # Usage: scripts/test-foundation.sh [unit|all|snippets|changed [--list]|verified|touched [<file>...]]
@@ -40,10 +40,14 @@
 #   directory gets nothing added. all and unit are as they were. It adds to the tests that read the
 #   spine-toolkit checkout, never replaces them, and sits beside a '# changed: sweep' mark in the
 #   same file.
-# SPINE_TEST_JOBS=N runs the test files of unit, all, changed, touched and verified in parallel, N at
-#   a time: bats gets --jobs N --no-parallelize-within-files. Unset, empty or 1 runs the files one at
-#   a time, the default; the script never counts cores. Parallel runs need GNU parallel on PATH; with
-#   N above 1 and none, it says so on stderr and runs one at a time. 0, or anything that is not a
+# jobs: how many test files unit, all, changed, touched and verified run at once. It is read, first
+#   source that sets it wins, from the env SPINE_TEST_JOBS (a one-run override; empty counts as
+#   unset), then tests/foundation/settings.local.conf (git ignores it), then
+#   tests/foundation/settings.conf (committed, jobs=1); with none, 1. A file holds key=value lines;
+#   blank lines and lines starting with # are ignored, the last jobs= line counts, other keys are
+#   ignored, and the file is read, never run. 1 runs the files one at a time. N above 1 gives bats
+#   --jobs N --no-parallelize-within-files and needs GNU parallel on PATH; with none it says so on
+#   stderr and runs one at a time. The script never counts cores. 0, or anything that is not a
 #   whole number, is an error: the script exits 2 and runs nothing, changed --list included.
 #   `snippets` is Gradle and stays sequential whatever the value.
 set -euo pipefail
@@ -57,22 +61,39 @@ if ! command -v bats >/dev/null 2>&1; then
   exit 3
 fi
 
-# Prints the extra bats arguments SPINE_TEST_JOBS asks for, one per line: nothing, or --jobs, N and
+# Prints the value of the last `key=value` line of a settings file, blanks trimmed; returns 1 when
+# the file or the key is absent. The file is read with grep and sed, never run.
+setting_from() {
+  local line
+  [ -f "$1" ] || return 1
+  line="$(grep -E "^[[:space:]]*$2[[:space:]]*=" "$1" | tail -n 1)" || return 1
+  printf '%s\n' "$line" | sed -e 's/^[^=]*=//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+}
+
+# Prints the extra bats arguments the jobs setting asks for, one per line: nothing, or --jobs, N and
 # --no-parallelize-within-files. Returns 2 on a value that is not a whole number of 1 or more.
 bats_jobs_args() {
-  local v="${SPINE_TEST_JOBS:-}"
-  [ -n "$v" ] || return 0
+  local v="" src="" f
+  if [ -n "${SPINE_TEST_JOBS:-}" ]; then
+    v="$SPINE_TEST_JOBS" src="SPINE_TEST_JOBS"
+  else
+    for f in tests/foundation/settings.local.conf tests/foundation/settings.conf; do
+      if v="$(setting_from "$root/$f" jobs)"; then src="$f"; break; fi
+    done
+  fi
+  [ -n "$src" ] || return 0
+  local raw="$v"
   case "$v" in
-    *[!0-9]*) v="" ;;
+    ''|*[!0-9]*) v="" ;;
   esac
   if [ -z "$v" ] || [ "$((10#$v))" -lt 1 ]; then
-    echo "test-foundation: SPINE_TEST_JOBS must be a whole number of 1 or more, got '$SPINE_TEST_JOBS'" >&2
+    echo "test-foundation: jobs must be a whole number of 1 or more, got '$raw' (from $src)" >&2
     return 2
   fi
   v="$((10#$v))"
   [ "$v" -gt 1 ] || return 0
   if ! command -v parallel >/dev/null 2>&1; then
-    echo "test-foundation: SPINE_TEST_JOBS=$v, but GNU parallel is not on PATH; running files one at a time" >&2
+    echo "test-foundation: jobs=$v (from $src), but GNU parallel is not on PATH; running files one at a time" >&2
     return 0
   fi
   printf '%s\n' --jobs "$v" --no-parallelize-within-files

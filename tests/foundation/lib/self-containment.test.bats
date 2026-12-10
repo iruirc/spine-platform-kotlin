@@ -24,6 +24,9 @@ setup() {
     # (spine-toolkit) rather than forked; the floor test in review-scope.test.bats
     # checks it resolves there.
     [ "$p" = "conventions/task-ranges.md" ] && continue
+    # The per-machine settings file is ignored by git, so a fresh checkout does not have it; the
+    # README and the docs name it all the same.
+    [ "$p" = "tests/foundation/settings.local.conf" ] && continue
     q="$(printf '%s' "$p" | sed 's/<[^>]*>/*/g')"
     compgen -G "$ROOT/${q%/}" >/dev/null || missing="$missing $p"
   done
