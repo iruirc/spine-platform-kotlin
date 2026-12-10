@@ -1,11 +1,14 @@
 #!/usr/bin/env bats
 # Inside a task, what the reviewer reads is decided by core and handed over; the agent must
 # not fall back to deriving it from one repository's HEAD.
+# reads SPINE_TOOLKIT_CORE (through dev_toolkit_core)
 
 setup() {
   ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
   A="$ROOT/agents/kotlin-reviewer.md"
-  CORE="${SPINE_TOOLKIT_CORE:-$ROOT/../spine-toolkit}"
+  # shellcheck source=/dev/null
+  . "$ROOT/scripts/lib/dev-conf.sh"
+  CORE="$(dev_toolkit_core)"
 }
 
 @test "the reviewer reviews the ranges its task prompt names" {

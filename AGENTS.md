@@ -41,10 +41,10 @@ en
 - `tests/foundation/` — bats suites; `tests/foundation/helpers/shape.bash` holds the structural checks
 - `tests/snippets/` — the Gradle sandbox marked Kotlin blocks compile in: six modules, a default-imports
   list per marker, and `gradle/libs.versions.toml`, the one source of the versions skills name
-- `scripts/` plus `conventions/i18n.md` — six **adapted forks** of core's files, each recording the
-  core path it came from and that file's sha256. They are not copies — do not "restore" them to
-  match core. CI goes red when core's original moves, and a human decides whether the change
-  belongs here.
+- `scripts/` (`scripts/lib/dev-conf.sh` included) plus `conventions/i18n.md` — seven **adapted forks**
+  of core's files, each recording the core path it came from and that file's sha256. They are not
+  copies — do not "restore" them to match core. CI goes red when core's original moves, and a human
+  decides whether the change belongs here.
 
 ## Conventions
 

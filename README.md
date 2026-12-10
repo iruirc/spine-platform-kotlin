@@ -138,13 +138,12 @@ scripts/test-foundation.sh all
 scripts/lint-i18n.sh
 scripts/lint-locales.sh
 scripts/lint-manifest.sh .
-scripts/lint-core-refs.sh . --core "$SPINE_TOOLKIT_CORE"
+scripts/lint-core-refs.sh . --core "$(. scripts/lib/dev-conf.sh && dev_toolkit_core)"
 ```
 
 The suite runs one test file at a time. With GNU `parallel` installed (`brew install parallel`),
-`jobs=<N>` in `tests/foundation/settings.local.conf` (git ignores it) runs N files at once;
-`tests/foundation/settings.conf` holds the committed default, and `SPINE_TEST_JOBS=<N>` overrides
-both for one run. The snippets suite below stays one file at a time.
+`jobs=<N>` in `dev.local.conf` at the plugin root (git ignores it) runs N files at once; `dev.conf`
+holds the committed default, and `SPINE_TEST_JOBS=<N>` overrides both for one run. The snippets suite below stays one file at a time.
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, that every skill has Codex UI metadata, and that toolkit-driven
@@ -152,8 +151,9 @@ skills cannot activate implicitly. `spine-ops: scripts/release.sh` moves the ver
 manifests. Codex no longer bundles a plugin validator; validate each changed skill as
 `AGENTS.md` says.
 
-`SPINE_TOOLKIT_CORE` is a checkout of core; the suite falls back to one sitting beside this
-repository, and skips the check when there is none.
+The suite reads a checkout of core: `toolkit_core=<path>` in `dev.local.conf` (relative to the
+plugin root, or absolute), or `SPINE_TOOLKIT_CORE=<path>` for one run; with neither, the one sitting
+beside this repository. A check that needs it skips when there is none.
 
 `all` leaves out the suite that compiles the marked Kotlin blocks in the Gradle sandbox
 (`tests/snippets`). Run it on its own, with an OpenJDK 17 or newer (not GraalVM) and an Android SDK
@@ -166,6 +166,6 @@ JAVA_HOME=/path/to/openjdk ANDROID_HOME=/path/to/android-sdk \
 
 The first run downloads the sandbox's dependencies and takes a while.
 
-The five scripts under `scripts/` and `conventions/i18n.md` are **adapted forks** of spine-toolkit's,
+The six scripts under `scripts/` and `conventions/i18n.md` are **adapted forks** of spine-toolkit's,
 not copies: each records the core file it came from and that file's sha256, and CI goes red when the
 original moves, so a human decides whether the change belongs here.

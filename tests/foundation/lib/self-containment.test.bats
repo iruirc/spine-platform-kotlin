@@ -24,9 +24,6 @@ setup() {
     # (spine-toolkit) rather than forked; the floor test in review-scope.test.bats
     # checks it resolves there.
     [ "$p" = "conventions/task-ranges.md" ] && continue
-    # The per-machine settings file is ignored by git, so a fresh checkout does not have it; the
-    # README and the docs name it all the same.
-    [ "$p" = "tests/foundation/settings.local.conf" ] && continue
     q="$(printf '%s' "$p" | sed 's/<[^>]*>/*/g')"
     compgen -G "$ROOT/${q%/}" >/dev/null || missing="$missing $p"
   done
@@ -46,18 +43,19 @@ setup() {
   pat='(\.\./(core|spine-toolkit|spine-platform-swift|spine-platform-kotlin)([^A-Za-z0-9_-]|$)'
   pat="$pat"'|(^|[^A-Za-z0-9_.$])core/'
   pat="$pat"'|(^|[^A-Za-z0-9_-])(spine-toolkit|spine-platform-swift|spine-platform-kotlin)/)'
-  # Seven files are excluded by name: the five suites that look for a sibling checkout
-  # of core (they skip rather than dangle when it is absent), the runner whose `changed`
-  # mode looks beside it for core's checkout, and this one, which spells the patterns out.
-  # The cost is a blind spot inside those files.
+  # Five files are excluded by name, each one naming the default place of the spine-toolkit checkout
+  # beside this one: the dev settings reader that resolves it (scripts/lib/dev-conf.sh, which the
+  # suites and the runner read it through), dev.conf's commented toolkit_core example, the runner's
+  # header, and the tests of the reader and of the runner. This file spells the patterns out. Whatever
+  # reads the checkout skips rather than dangles when it is absent. The cost is a blind spot inside
+  # those files.
   # .superpowers/ is gitignored scratch that never ships, and a review diff there
   # quotes the very files this scan excludes by name. Core excludes it from its
   # own i18n lint for the same reason.
   # The snippet sandbox's Gradle output is gitignored too, and embeds the absolute checkout path.
   hits="$(grep -rnE --exclude-dir=.git --exclude-dir=.superpowers --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.kotlin \
-            --exclude=self-containment.test.bats --exclude=core-refs.test.bats --exclude=forks.test.bats \
-            --exclude=test-discipline.test.bats --exclude=review-scope.test.bats --exclude=core-version-skew.test.bats \
-            --exclude=test-foundation.sh \
+            --exclude=self-containment.test.bats --exclude=test-foundation.sh --exclude=dev-conf.sh \
+            --exclude=dev.conf --exclude=dev-conf.test.bats --exclude=test-foundation-stamp.test.bats \
             "$pat" "$ROOT" | grep -vE '/\.claude/plugins/(cache|marketplaces)/' || true)"
   [ -z "$hits" ] || { echo "spine-platform-kotlin reference(s) to the core tree:"; echo "$hits"; return 1; }
 }

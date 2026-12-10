@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adapted from spine-toolkit scripts/test-foundation.sh sha256:299a88efce177d829ef85679a71a8959a20259de88e96146186fcbf9cfc07553
+# Adapted from spine-toolkit scripts/test-foundation.sh sha256:6f2f8cb6bd107852c2dc3117e764ba58cbcf810b5652564fd4a8cf2f28b1f2a7
 # Adapted from spine-toolkit's test runner. Plugins share no code; update both or neither.
 # Run Foundation bats tests.
 # Usage: scripts/test-foundation.sh [unit|all|snippets|changed [--list]|verified|touched [<file>...]]
@@ -40,48 +40,43 @@
 #   directory gets nothing added. all and unit are as they were. It adds to the tests that read the
 #   spine-toolkit checkout, never replaces them, and sits beside a '# changed: sweep' mark in the
 #   same file.
-# jobs: how many test files unit, all, changed, touched and verified run at once. It is read, first
-#   source that sets it wins, from the env SPINE_TEST_JOBS (a one-run override; empty counts as
-#   unset), then tests/foundation/settings.local.conf (git ignores it), then
-#   tests/foundation/settings.conf (committed, jobs=1); with none, 1. A file holds key=value lines;
-#   blank lines and lines starting with # are ignored, the last jobs= line counts, other keys are
-#   ignored, and the file is read, never run. 1 runs the files one at a time. N above 1 gives bats
-#   --jobs N --no-parallelize-within-files and needs GNU parallel on PATH; with none it says so on
-#   stderr and runs one at a time. The script never counts cores. 0, or anything that is not a
-#   whole number, is an error: the script exits 2 and runs nothing, changed --list included.
-#   `snippets` is Gradle and stays sequential whatever the value.
+# jobs: how many test files unit, all, changed, touched and verified run at once. It is read
+#   through scripts/lib/dev-conf.sh, first source that sets it wins: the env SPINE_TEST_JOBS (a
+#   one-run override; empty counts as unset), then dev.local.conf at the plugin root (git ignores
+#   it), then dev.conf (committed, jobs=1); with none, 1. A file holds key=value lines; blank lines
+#   and lines starting with # are ignored, the last jobs= line counts, an empty jobs= counts as
+#   unset, other keys are ignored, and the file is read, never run. 1 runs the files one at a time.
+#   N above 1 gives bats --jobs N --no-parallelize-within-files and needs GNU parallel on PATH; with
+#   none it says so on stderr and runs one at a time. The script never counts cores. 0, or anything
+#   that is not a whole number, is an error: the script exits 2 and runs nothing, changed --list
+#   included. `snippets` is Gradle and stays sequential whatever the value.
+# toolkit_core: the spine-toolkit checkout the tests read, from dev_toolkit_core in the same reader:
+#   the env SPINE_TOOLKIT_CORE, then toolkit_core in dev.local.conf, then dev.conf, a relative path
+#   taken from the plugin root; with none, ../spine-toolkit beside it. It is exported to bats as
+#   SPINE_TOOLKIT_CORE.
 set -euo pipefail
 
 target="${1:-all}"
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 lib="$root/tests/foundation/lib"
+. "$root/scripts/lib/dev-conf.sh"
+core="$(dev_toolkit_core)"
+export SPINE_TOOLKIT_CORE="$core"
 
 if ! command -v bats >/dev/null 2>&1; then
   echo "error: bats-core not on PATH. install: brew install bats-core" >&2
   exit 3
 fi
 
-# Prints the value of the last `key=value` line of a settings file, blanks trimmed; returns 1 when
-# the file or the key is absent. The file is read with grep and sed, never run.
-setting_from() {
-  local line
-  [ -f "$1" ] || return 1
-  line="$(grep -E "^[[:space:]]*$2[[:space:]]*=" "$1" | tail -n 1)" || return 1
-  printf '%s\n' "$line" | sed -e 's/^[^=]*=//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
-}
-
 # Prints the extra bats arguments the jobs setting asks for, one per line: nothing, or --jobs, N and
 # --no-parallelize-within-files. Returns 2 on a value that is not a whole number of 1 or more.
 bats_jobs_args() {
-  local v="" src="" f
-  if [ -n "${SPINE_TEST_JOBS:-}" ]; then
-    v="$SPINE_TEST_JOBS" src="SPINE_TEST_JOBS"
+  local v src
+  if dev_setting jobs SPINE_TEST_JOBS; then
+    v="$DEV_SETTING_VALUE" src="$DEV_SETTING_SOURCE"
   else
-    for f in tests/foundation/settings.local.conf tests/foundation/settings.conf; do
-      if v="$(setting_from "$root/$f" jobs)"; then src="$f"; break; fi
-    done
+    return 0
   fi
-  [ -n "$src" ] || return 0
   local raw="$v"
   case "$v" in
     ''|*[!0-9]*) v="" ;;
@@ -149,7 +144,7 @@ changed_suites() {   # <label> <toolkit>
   # them red with nothing changed here. A directory that is not a git checkout is ignored. With
   # <toolkit> core-tests those tests run whatever changed, as in touched: a verified tree does not
   # cover that checkout.
-  core="${SPINE_TOOLKIT_CORE:-$root/../spine-toolkit}"
+  core="$(dev_toolkit_core)"
   if [ "$toolkit" = core-tests ]; then
     core_tests="$(grep -lF -- 'SPINE_TOOLKIT_CORE' "$lib"/*.bats 2>/dev/null || true)"
     if [ -n "$core_tests" ]; then

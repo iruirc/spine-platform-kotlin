@@ -5,12 +5,15 @@
 # resets state, and which library makes the double. These tests are what keeps the
 # neutral half from growing back one helpful sentence at a time — in four files at
 # once, because the block they share is copied, not included.
+# reads SPINE_TOOLKIT_CORE (through dev_toolkit_core)
 
 setup() {
   ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
   AGENTS="$ROOT/agents"
   SKILLS="$ROOT/skills"
-  CORE="${SPINE_TOOLKIT_CORE:-$ROOT/../spine-toolkit}"
+  # shellcheck source=/dev/null
+  . "$ROOT/scripts/lib/dev-conf.sh"
+  CORE="$(dev_toolkit_core)"
 }
 
 TESTERS="kotlin-jvm-tester kotlin-server-tester kotlin-ui-tester kotlin-kmp-tester"
