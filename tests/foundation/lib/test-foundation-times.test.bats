@@ -50,6 +50,7 @@ FAKE
   echo '</testsuites>'; } >"$REPORT_DIR/report.xml"
 REPORT
   chmod +x "$BATS_TEST_TMPDIR/bin/report"
+  REAL_PATH="$PATH"
   PATH="$BATS_TEST_TMPDIR/bin:$PATH"
   git -C "$R" init -q -b main
   git -C "$R" add -A
@@ -174,9 +175,25 @@ run_unit() { run --separate-stderr "$R/scripts/test-foundation.sh" "$@"; }
   [ ! -e "$(cat "$BATS_TEST_TMPDIR/report-dir")" ]
 }
 
-@test "the report directory is removed when the run is terminated, and the exit code says so" {
+@test "the report directory is removed when the run is terminated, and the run dies by the signal" {
   FAKE_BATS_SIDE='kill -TERM "$PPID"; sleep 1' run_unit unit
+  # bats reports death by a signal as 128 plus its number
   [ "$status" -eq 143 ]
   [ -n "$(cat "$BATS_TEST_TMPDIR/report-dir")" ]
   [ ! -e "$(cat "$BATS_TEST_TMPDIR/report-dir")" ]
+}
+
+@test "the report directory is removed when the run is interrupted, and the run dies by the signal" {
+  FAKE_BATS_SIDE='kill -INT "$PPID"; sleep 1' run_unit unit
+  [ "$status" -eq 130 ]
+  [ -n "$(cat "$BATS_TEST_TMPDIR/report-dir")" ]
+  [ ! -e "$(cat "$BATS_TEST_TMPDIR/report-dir")" ]
+}
+
+@test "the real bats leaves a report the runner can read: the times file gains a line for a one-test file" {
+  printf '@test "t" { true; }\n' >"$R/$L/real.test.bats"
+  PATH="$REAL_PATH" run --separate-stderr "$R/scripts/test-foundation.sh" touched "$L/real.test.bats"
+  [ "$status" -eq 0 ]
+  [[ "$stderr" != *"could not record"* ]] || false
+  grep -Eq "^[0-9]+(\.[0-9]+)? $L/real\.test\.bats\$" "$T"
 }

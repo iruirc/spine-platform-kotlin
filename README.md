@@ -193,6 +193,9 @@ java_home=/path/to/openjdk
 
 `spine-ops/scripts/status.sh` shows each key, its value and where it came from.
 
-Whatever `jobs` is, every run records how long each test file took in `.git/spine-test-times` and
-starts the longest files first next time, so a parallel run does not end on a long file that started
-late. Files with no recorded time go first; deleting the file resets the order.
+Whatever `jobs` is, every run records the time of each test file in `.git/spine-test-times`, the sum
+of the times of its tests, without `setup_file` and `teardown_file`, and starts the longest files first
+next time, so a parallel run does not end on a long file that started late. Files with no recorded
+time go first, and so does a file whose name holds characters XML escapes (`&`, `<`, `>`, quotes),
+which never gets a time; deleting the file resets the order. The `snippets` mode is outside this: it
+runs plain bats and records nothing.

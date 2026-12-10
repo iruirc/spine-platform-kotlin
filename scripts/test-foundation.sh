@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adapted from spine-toolkit scripts/test-foundation.sh sha256:31c36365ddd5726606c3f901c8d4a7aff0793ed482b887af877dd48ab9adcb92
+# Adapted from spine-toolkit scripts/test-foundation.sh sha256:dab056a40e0cbc78f439de103e66cf250d9b598d226b7c19ad32c62c45352897
 # Adapted from spine-toolkit's test runner. Plugins share no code; update both or neither.
 # Run Foundation bats tests.
 # Usage: scripts/test-foundation.sh [unit|all|snippets|changed [--list]|verified|touched [<file>...]]
@@ -54,12 +54,16 @@
 #   the env SPINE_TOOLKIT_CORE, then toolkit_core in dev.local.conf, then dev.conf, a relative path
 #   taken from the plugin root; with none, ../spine-toolkit beside it. It is exported to bats as
 #   SPINE_TOOLKIT_CORE.
-# order and times: every run starts the longest test files first and records how long each took. Each
+# order and times: every run starts the longest test files first and records how long each took, except
+#   `snippets`, which is outside it: it runs plain bats and records nothing. Each
 #   bats call gets --report-formatter junit -o <temporary directory>; after the run, green or red, the
 #   time of each file it ran goes to spine-test-times in the git common dir, beside spine-verified-trees,
-#   one '<seconds> <path from the repository root>' line per file. A recorded time replaces the old one,
-#   the line of a file that is gone drops, and two passed files with one name record neither (the report
-#   names a file by its name only). Files with no time run first, alphabetically, then the rest from
+#   one '<seconds> <path from the repository root>' line per file. The time is the sum of the times of
+#   the file's tests, as bats reports it: setup_file and teardown_file are not in it. A recorded time
+#   replaces the old one, the line of a file that is gone drops, and two passed files with one name
+#   record neither (the report names a file by its name only). A file whose name holds characters XML
+#   escapes (& < > " ') never gets a time, because the report spells the name differently, and runs
+#   among the unmeasured files. Files with no time run first, alphabetically, then the rest from
 #   the longest, ties alphabetically. A missing or garbled file, or a line of it, counts as no time and
 #   never fails the run; delete the file to reset the order. A directory is run as its *.bats files.
 set -euo pipefail
@@ -484,12 +488,13 @@ record_times() {   # <report.xml> <file>...
   } >"$tmp" 2>/dev/null && mv "$tmp" "$T" 2>/dev/null || { rm -f "$tmp"; return 1; }
 }
 
-# The report directory of the run in progress, removed on exit; an interrupt or a termination exits, so
-# it is removed then too. The exit status is the one the script was leaving with.
+# The report directory of the run in progress, removed on exit. An interrupt or a termination removes it
+# too and then raises the same signal again with its handler reset, so the script dies by the signal as
+# it would have without the trap, and the shell that started it sees that and not an exit status.
 report_dir=""
 trap 'rm -rf "$report_dir"' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'trap - INT; rm -rf "$report_dir"; kill -INT $$' INT
+trap 'trap - TERM; rm -rf "$report_dir"; kill -TERM $$' TERM
 
 # Runs bats on the given paths with the jobs arguments, the longest files first (order_files), and
 # records the times of the run (record_times) whether it passed or not. Returns the bats exit code; a
