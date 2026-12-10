@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adapted from spine-toolkit scripts/test-foundation.sh sha256:6f2f8cb6bd107852c2dc3117e764ba58cbcf810b5652564fd4a8cf2f28b1f2a7
+# Adapted from spine-toolkit scripts/test-foundation.sh sha256:31c36365ddd5726606c3f901c8d4a7aff0793ed482b887af877dd48ab9adcb92
 # Adapted from spine-toolkit's test runner. Plugins share no code; update both or neither.
 # Run Foundation bats tests.
 # Usage: scripts/test-foundation.sh [unit|all|snippets|changed [--list]|verified|touched [<file>...]]
@@ -54,6 +54,14 @@
 #   the env SPINE_TOOLKIT_CORE, then toolkit_core in dev.local.conf, then dev.conf, a relative path
 #   taken from the plugin root; with none, ../spine-toolkit beside it. It is exported to bats as
 #   SPINE_TOOLKIT_CORE.
+# order and times: every run starts the longest test files first and records how long each took. Each
+#   bats call gets --report-formatter junit -o <temporary directory>; after the run, green or red, the
+#   time of each file it ran goes to spine-test-times in the git common dir, beside spine-verified-trees,
+#   one '<seconds> <path from the repository root>' line per file. A recorded time replaces the old one,
+#   the line of a file that is gone drops, and two passed files with one name record neither (the report
+#   names a file by its name only). Files with no time run first, alphabetically, then the rest from
+#   the longest, ties alphabetically. A missing or garbled file, or a line of it, counts as no time and
+#   never fails the run; delete the file to reset the order. A directory is run as its *.bats files.
 set -euo pipefail
 
 target="${1:-all}"
@@ -384,12 +392,131 @@ verified_files() {   # <tree>
     git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u
 }
 
+# Prints the path of the times file in the git common dir.
+times_path() {
+  local common
+  common="$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+  printf '%s\n' "$common/spine-test-times"
+}
+
+# Prints the absolute paths of the test files the arguments name: a file as it is, a directory as its
+# *.bats files without its subdirectories, as bats takes them. Sorted with LC_ALL=C, without repeats.
+expand_files() {   # <path>...
+  local p f
+  for p in "$@"; do
+    if [ -d "$p" ]; then
+      for f in "$p"/*.bats; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done
+    else
+      printf '%s\n' "$p"
+    fi
+  done | LC_ALL=C sort -u
+}
+
+# Prints the given files in the order to run them: the ones with no recorded time first, alphabetically,
+# then the ones with a time, the longest first and alphabetically among equal times. The times come from
+# the times file; a line that is not '<number> <path>' is skipped, and no file means no times.
+order_files() {   # <file>...
+  [ "$#" -gt 0 ] || return 0
+  local T
+  { if T="$(times_path)" && [ -f "$T" ]; then awk '{ print "T\t" $0 }' "$T"; fi
+    printf 'F\t%s\n' "$@"; } |
+    SPINE_ROOT="$root" awk '
+      BEGIN { root = ENVIRON["SPINE_ROOT"] }
+      index($0, "T\t") == 1 {
+        line = substr($0, 3); i = index(line, " ")
+        if (i < 2) next
+        t = substr(line, 1, i - 1); p = substr(line, i + 1)
+        if (t !~ /^[0-9]+(\.[0-9]+)?$/ || p == "") next
+        time[root "/" p] = t
+        next
+      }
+      index($0, "F\t") == 1 {
+        f = substr($0, 3)
+        if (f in time) printf "1\t%s\t%s\n", time[f], f; else printf "0\t0\t%s\n", f
+      }' |
+    LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2nr -k3 | cut -f3-
+}
+
+# Merges the times of a report into the times file. <report.xml> is the JUnit file bats wrote for a run
+# of the given files; it names a file by its name only, so a name two given files share is left out.
+# The new time replaces the old; the lines of files that are gone, and lines that are not
+# '<number> <path>', drop. The new content is written beside the times file and moved over it. Returns 1
+# when the file cannot be written; a missing report or one with no usable suite records nothing.
+record_times() {   # <report.xml> <file>...
+  local report="$1" T new old merged tmp rel line
+  shift
+  if [ ! -f "$report" ] || [ "$#" -eq 0 ]; then return 0; fi
+  new="$({ printf 'F\t%s\n' "$@"; cat "$report"; } | SPINE_ROOT="$root" awk '
+    BEGIN { root = ENVIRON["SPINE_ROOT"] "/" }
+    index($0, "F\t") == 1 {
+      f = substr($0, 3); b = f; sub(/.*\//, "", b); n[b]++; full[b] = f; next
+    }
+    /^[ \t]*<testsuite[ \t]/ {
+      if (!match($0, /[ \t]name="[^"]*"/)) next
+      nm = substr($0, RSTART, RLENGTH); sub(/^[ \t]name="/, "", nm); sub(/"$/, "", nm)
+      if (!match($0, /[ \t]time="[^"]*"/)) next
+      t = substr($0, RSTART, RLENGTH); sub(/^[ \t]time="/, "", t); sub(/"$/, "", t)
+      if (t !~ /^[0-9]+(\.[0-9]+)?$/ || n[nm] != 1) next
+      if (index(full[nm], root) != 1) next
+      printf "%s\t%s\n", t, substr(full[nm], length(root) + 1)
+    }')"
+  [ -n "$new" ] || return 0
+  T="$(times_path)" || return 1
+  [ ! -d "$T" ] || return 1   # mv would put the new file inside it
+  old=""
+  if [ -f "$T" ]; then
+    old="$(awk '{
+      i = index($0, " ")
+      if (i < 2) next
+      t = substr($0, 1, i - 1); p = substr($0, i + 1)
+      if (t ~ /^[0-9]+(\.[0-9]+)?$/ && p != "") printf "%s\t%s\n", t, p
+    }' "$T")"
+  fi
+  merged="$(printf '%s\n%s\n' "$old" "$new" | awk -F'\t' 'NF == 2 { t[$2] = $1 } END { for (p in t) print t[p] " " p }' |
+    LC_ALL=C sort -t ' ' -k2)"
+  tmp="$(mktemp "$T.XXXXXX" 2>/dev/null)" || return 1
+  {
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      rel="${line#* }"
+      if [ -f "$root/$rel" ]; then printf '%s\n' "$line"; fi
+    done <<< "$merged"
+  } >"$tmp" 2>/dev/null && mv "$tmp" "$T" 2>/dev/null || { rm -f "$tmp"; return 1; }
+}
+
+# The report directory of the run in progress, removed on exit; an interrupt or a termination exits, so
+# it is removed then too. The exit status is the one the script was leaving with.
+report_dir=""
+trap 'rm -rf "$report_dir"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Runs bats on the given paths with the jobs arguments, the longest files first (order_files), and
+# records the times of the run (record_times) whether it passed or not. Returns the bats exit code; a
+# time that could not be recorded is a warning on stderr and changes nothing else.
+run_bats() {   # <path>...
+  local f rc=0 report="" files=() ordered=() opts=()
+  while IFS= read -r f; do [ -z "$f" ] || files+=("$f"); done < <(expand_files "$@")
+  while IFS= read -r f; do [ -z "$f" ] || ordered+=("$f"); done < <(order_files ${files[@]+"${files[@]}"})
+  report="$(mktemp -d 2>/dev/null)" || report=""
+  report_dir="$report"
+  [ -z "$report" ] || opts=(--report-formatter junit -o "$report")
+  bats ${jobs_args[@]+"${jobs_args[@]}"} ${opts[@]+"${opts[@]}"} ${ordered[@]+"${ordered[@]}"} || rc=$?
+  if [ -n "$report" ]; then
+    record_times "$report/report.xml" ${ordered[@]+"${ordered[@]}"} ||
+      echo "test-foundation: could not record test times" >&2
+    rm -rf "$report"
+    report_dir=""
+  fi
+  return "$rc"
+}
+
 case "$target" in
-  unit) bats ${jobs_args[@]+"${jobs_args[@]}"} "$lib" ;;
+  unit) run_bats "$lib" ;;
   all)
     before="$(worktree_tree || true)"
     rc=0
-    bats ${jobs_args[@]+"${jobs_args[@]}"} "${suites[@]}" || rc=$?
+    run_bats "${suites[@]}" || rc=$?
     after="$(worktree_tree || true)"
     if [ "$rc" -eq 0 ] && [ -n "$before" ] && [ "$before" = "$after" ]; then
       record_green_tree "$before" || echo "test-foundation: could not record the verified tree" >&2
@@ -410,7 +537,7 @@ case "$target" in
     [ -n "$list" ] || exit 0
     chosen=()
     while IFS= read -r s; do chosen+=("$s"); done <<< "$list"
-    bats ${jobs_args[@]+"${jobs_args[@]}"} "${chosen[@]}" ;;
+    run_bats "${chosen[@]}" ;;
   touched)
     shift
     if [ "$#" -eq 0 ]; then
@@ -429,7 +556,7 @@ case "$target" in
     fi
     chosen=()
     while IFS= read -r s; do chosen+=("$s"); done <<< "$list"
-    bats ${jobs_args[@]+"${jobs_args[@]}"} "${chosen[@]}" ;;
+    run_bats "${chosen[@]}" ;;
   verified)
     before="$(worktree_tree)" || {
       echo "verified: the script is not at the repository top level" >&2; exit 2; }
@@ -445,7 +572,7 @@ case "$target" in
     if [ -n "$list" ]; then
       chosen=()
       while IFS= read -r s; do chosen+=("$s"); done <<< "$list"
-      bats ${jobs_args[@]+"${jobs_args[@]}"} "${chosen[@]}" || rc=$?
+      run_bats "${chosen[@]}" || rc=$?
     fi
     after="$(worktree_tree || true)"
     if [ "$rc" -eq 0 ] && [ "$before" = "$after" ]; then

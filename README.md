@@ -142,7 +142,9 @@ scripts/lint-core-refs.sh . --core "$(. scripts/lib/dev-conf.sh && dev_toolkit_c
 ```
 
 The suite runs one test file at a time unless `jobs` asks for more (see Development settings
-below). The snippets suite below stays one file at a time.
+below). The snippets suite below stays one file at a time. The runner starts the longest files
+first, by the times of past runs kept in `.git/spine-test-times`; files with no time go first, and
+deleting that file resets the order.
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, that every skill has Codex UI metadata, and that toolkit-driven
@@ -190,3 +192,7 @@ java_home=/path/to/openjdk
 ```
 
 `spine-ops/scripts/status.sh` shows each key, its value and where it came from.
+
+Whatever `jobs` is, every run records how long each test file took in `.git/spine-test-times` and
+starts the longest files first next time, so a parallel run does not end on a long file that started
+late. Files with no recorded time go first; deleting the file resets the order.
