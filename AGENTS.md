@@ -34,7 +34,8 @@ en
   `release-ops*`, `test-frameworks`, plus `kotlin-setup`
 - `agents/` — sixteen `kotlin-*` Claude Code subagents, named by the manifest's `## Roles` table;
   `developer`, `tester` and `validator` fan out on `target`
-- `commands/` — `/kotlin-init`
+- `commands/` — `/kotlin-init`, which hands the request to the `kotlin-init` agent. A skill is a slash
+  command of its own, `/spine-platform-kotlin:<name>`; a command file of a skill's name would hide it.
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` — host manifests with one identity
   and one version, which `spine-ops: scripts/release.sh` moves in both
 - `CLAUDE.md` — imports `AGENTS.md` for Claude Code
