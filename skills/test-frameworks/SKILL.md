@@ -315,6 +315,8 @@ same module.
   its classpath path, including a path prefix the name is built from at run time (`"/i18n/messages_"`);
   its file name;
   `getResource` and `getResourceAsStream`, on a class or a `ClassLoader`;
+  a bundle name, dotted and without the locale suffix, as `ResourceBundle.getBundle` takes it (`"i18n.messages"`);
+  a `classpath:` string, as Spring's resource loading takes it;
   and for a dictionary the key constant and the key as a string.
   A way that leaves a doubt, a name built so that no search sees it, keeps the whole module.
   A Gradle task that reads the resource, a translation check say, is a reader that is not a test:

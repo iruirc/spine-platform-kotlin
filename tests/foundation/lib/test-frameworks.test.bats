@@ -233,7 +233,7 @@ common_block() {
 @test "a resource's readers are searched every way, and a test task re-runs without rebuilding" {
   mp="$(awk '$0=="## Module parts"{f=1;next} f&&/^## /{exit} f' "$SKILL")"
   for t in 'src/<sourceSet>/resources' 'classpath' 'file name' '`getResource`' '`getResourceAsStream`' \
-           'key constant' 'test sources too' 'the whole module' 'a command of its own' \
+           'key constant' 'test sources too' '`ResourceBundle.getBundle`' '`classpath:`' 'the whole module' 'a command of its own' \
            '--rerun --tests' '`--rerun-tasks`' 'compilation'; do
     grep -qF -- "$t" <<<"$mp" || { echo "## Module parts does not say: $t"; return 1; }
   done
