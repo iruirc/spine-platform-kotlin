@@ -310,6 +310,19 @@ same module.
   matches nothing fails the task with `No tests found for given includes`. That is not a reason to
   set `filter { isFailOnNoMatchingTests = false }`, which would also let a misspelt filter pass with
   zero tests.
+- The readers of a resource in `src/<sourceSet>/resources`, a file outside every part, are searched
+  in every source set of the module, test sources too, every way a resource is opened:
+  its classpath path, including a path prefix the name is built from at run time (`"/i18n/messages_"`);
+  its file name;
+  `getResource` and `getResourceAsStream`, on a class or a `ClassLoader`;
+  and for a dictionary the key constant and the key as a string.
+  A way that leaves a doubt, a name built so that no search sees it, keeps the whole module.
+  A Gradle task that reads the resource, a translation check say, is a reader that is not a test:
+  it runs as a command of its own, with no filter.
+- A retry of failed classes re-runs the test task alone:
+  `./gradlew --console=plain :engine:testUnit --rerun --tests 'com.example.engine.io.ReaderTest'`.
+  `--rerun` forces that one task to run again; `--rerun-tasks` forces every task in the graph,
+  compilation included, and is never a retry.
 
 ```bash
 long-run.sh start -- bash -c './gradlew --console=plain :engine:testUnit --tests "com.example.engine.io.*" --tests "com.example.engine.service.generation.*" :engine:architecture; s=$?; <platform-root>/scripts/junit-summary.sh engine/build/test-results/testUnit engine/build/test-results/architecture; exit $s'
