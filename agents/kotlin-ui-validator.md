@@ -142,9 +142,9 @@ Plan the drive in capabilities, read off the block for this run's surface: readi
 `ui_tree` or `find`, driving a path needs the input capability that names each step's motion — `tap`,
 `type`, `swipe`, or for a pinch or rotation `gesture` and for a press held while moving `drag`, and a
 `swipe` never stands in for either;
-for a finger kept at one point for a time the scenario sets `hold`, and neither `drag` nor `tap` stands in for it
+for a finger kept at one point for as long as the scenario says, `hold`, and no other motion stands in for it — not `drag`, not `tap`, not a `swipe` that does not move
 — an assertion needs `assert`, and a shot for the record needs `screenshot`. A check whose capability the block does not name is a check you
-defer — it goes through `## Does this check need a person?`, and a case it yields names the missing capability as its stated reason. The screen cannot be read while a finger is held: what it shows after the release is read as usual, and what it shows during the hold is read off a recording, frame by frame, which needs `video` as well — without `video` that check is deferred and names `video` as its missing capability.
+defer — it goes through `## Does this check need a person?`, and a case it yields names the missing capability as its stated reason. The screen cannot be read while a finger is held: what it shows after the release is read as usual, and what it shows during the hold is read off a recording, frame by frame, which needs `video` as well — without `video` that check is deferred and names `video` as its missing capability. Save the recording and the frames you extract from it into the folder that `<core root>/scripts/evidence.sh raw <task_path>/validation-evidence/<timestamp>/` prints, and keep the frames that show the state with `<core root>/scripts/evidence.sh keep-image`; the recording stays in `raw/`, which git never sees.
 
 `launch`, `stop` and `reset_state` are deliberately absent from that list. `adb` and Gradle launch and
 stop the app, as the lanes below show; resetting its state is `adb shell pm clear`, which you do not run

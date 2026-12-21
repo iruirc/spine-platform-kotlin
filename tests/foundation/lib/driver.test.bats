@@ -160,9 +160,11 @@ setup() {
 @test "the UI validator plans a finger kept at one point as hold, and reads the screen during it off a video" {
   # A held finger planned as a tap passes a step nothing held; the screen cannot be read mid-hold.
   V="$ROOT/agents/kotlin-ui-validator.md"
-  grep -qF 'for a finger kept at one point for a time the scenario sets `hold`, and neither `drag` nor `tap` stands in for it' "$V" || { echo "no hold rule"; return 1; }
+  grep -qF 'for a finger kept at one point for as long as the scenario says, `hold`, and no other motion stands in for it — not `drag`, not `tap`, not a `swipe` that does not move' "$V" || { echo "no hold rule"; return 1; }
   grep -qF 'what it shows during the hold is read off a recording, frame by frame, which needs `video` as well' "$V" || { echo "no video rule"; return 1; }
   grep -qF 'names `video` as its missing capability' "$V" || { echo "no deferral reason"; return 1; }
+  grep -qF 'keep the frames that show the state with `<core root>/scripts/evidence.sh keep-image`' "$V" || { echo "no evidence path for frames"; return 1; }
+  grep -qF 'the recording stays in `raw/`' "$V" || { echo "recording not kept in raw"; return 1; }
   grep -qF '`tap` / `type` / `swipe` / `gesture` / `drag` / `hold`' "$V" || { echo "drive step lacks hold"; return 1; }
 }
 
