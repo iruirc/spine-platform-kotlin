@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kotlin Init"
+  short_description: "Create a new Kotlin Gradle project"
+  default_prompt: "Use $kotlin-init to create a new Kotlin project."

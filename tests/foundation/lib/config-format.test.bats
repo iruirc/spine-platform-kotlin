@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# changed: sweep skills agents conventions commands
+# changed: sweep skills agents conventions
 # The config's settings live in [FIELD] = [value] lines. A surface still telling a reader to find
 # a `## <Block>` section of that file is a surface that will send them looking for something the
 # file no longer has.
@@ -46,7 +46,7 @@ report_mentions() {
     for block in Language Mode Progress Scale Reporting Validation Docs Budgets Models Effort; do
       report_mentions "$block" "$f" || return 1
     done
-  done < <(find "$ROOT/skills" "$ROOT/agents" "$ROOT/conventions" "$ROOT/commands" "$ROOT/tests" \
+  done < <(find "$ROOT/skills" "$ROOT/agents" "$ROOT/conventions" "$ROOT/tests" \
              -name '*.md' -o -name '*.bash')
   [ "$n" -ge 30 ] || { echo "scanned $n file(s), expected at least 30"; return 1; }
 }

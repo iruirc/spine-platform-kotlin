@@ -94,6 +94,7 @@ Graph declarations — `@HiltAndroidApp`, `@Module` objects, `@Component`, `modu
 
 ## What NOT to Generate Without Explicit Request
 
+- Features the project description mentions. "A notes app" names the project and helps the user choose a stack; the scaffold still holds only the placeholder code **Generated Artifacts** lists for the target. The features come later, as tasks
 - Docker / Dockerfile / docker-compose (`release-ops-server` covers them)
 - CI/CD pipelines
 - Third-party libraries beyond the chosen stack (no image loader, no analytics, no crash reporter)

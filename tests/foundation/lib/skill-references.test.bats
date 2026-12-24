@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# changed: sweep skills agents commands
+# changed: sweep skills agents
 # An agent reads a reference guide one section at a time: the section name comes from the
 # SKILL.md load table, the path from beside the SKILL.md. Table, H2s and Contents must agree.
 
@@ -108,7 +108,7 @@ section_cells() {
 }
 
 # A link to another skill's section is `<skill>` → "<H2>" on one line, <H2> an H2 of its SKILL.md.
-LINKED="$(printf '%s\n' skills/*/*.md skills/*/*/*.md agents/*.md commands/*.md README.md AGENTS.md)"
+LINKED="$(printf '%s\n' skills/*/*.md skills/*/*/*.md agents/*.md README.md AGENTS.md)"
 
 # Lines outside fences as `file:line:text`, for every file a link may sit in.
 prose() {

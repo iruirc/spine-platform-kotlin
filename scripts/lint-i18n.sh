@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adapted from spine-toolkit scripts/lint-i18n.sh sha256:5d0980cb6bf52c730b8a06d236d60f9fe350f6f85106ac475aaae9399f7f283d
+# Adapted from spine-toolkit scripts/lint-i18n.sh sha256:31a50d086a4c5a3ad0ae7c2baad730d13eff922828de9489dd6020cd7a4fbbd6
 # Adapted from spine-toolkit's lint. Plugins share no code; update both or neither.
 set -euo pipefail
 
@@ -11,9 +11,8 @@ cd "$(dirname "$0")/.."
 #   skills/*/locales/ru.md           (Russian locale strings; en.md is checked)
 #   conventions/i18n.md              (canonical multilingual examples)
 #   any *.ru.md anywhere             (Russian-only mirrors)
-#   skills/<name>/SKILL.md           (only inside frontmatter description: bilingual triggers)
+#   skills/<name>/SKILL.md           (only inside frontmatter description: bilingual triggers or one line)
 #   agents/<name>.md                 (only inside frontmatter description: bilingual triggers)
-#   commands/<name>.md               (only inside frontmatter description: bilingual one-line)
 #
 # Anything else with cyrillic chars is a violation. Scanned file types: md, json,
 # yml, yaml, js, sh, bats, zsh — an extensionless file is out of scope, since the
@@ -30,10 +29,10 @@ while IFS= read -r -d '' f; do
     ./scripts/lint-i18n.sh) continue ;;
   esac
 
-  # For SKILL.md / agents/*.md / commands/*.md, allow cyrillic ONLY inside the
+  # For SKILL.md / agents/*.md, allow cyrillic ONLY inside the
   # frontmatter description block (between the first two --- lines).
   case "$f" in
-    ./skills/*/SKILL.md|./agents/*.md|./commands/*.md)
+    ./skills/*/SKILL.md|./agents/*.md)
       python3 - "$f" <<'PY' || violations=$((violations + 1))
 import re, sys
 path = sys.argv[1]

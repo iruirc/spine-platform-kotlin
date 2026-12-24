@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# changed: sweep skills agents commands
+# changed: sweep skills agents
 # These phrases promise a release, a command or a skill this plugin never shipped; its reader cannot
 # tell a plan from a feature.
 
@@ -11,6 +11,6 @@ setup() {
   n="$(ls "$ROOT"/skills/*/SKILL.md | wc -l | tr -d ' ')"
   [ "$n" -ge 25 ] || { echo "found $n SKILL.md files; the scan went vacuous"; return 1; }
   hits="$(cd "$ROOT" && grep -rniE 'in a later release|a later command|future skill|territory, later' \
-    skills agents commands README.md || true)"
+    skills agents README.md || true)"
   [ -z "$hits" ] || { echo "$hits"; return 1; }
 }
