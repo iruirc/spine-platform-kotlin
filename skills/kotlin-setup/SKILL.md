@@ -18,8 +18,8 @@ It is reached through the `setup` row of spine-platform-kotlin's manifest `## En
 the whole binding; core never hardcodes this skill's name.
 
 The skill does NOT create a Gradle build, does NOT modify Kotlin code, and does NOT start any
-workflow. To generate a project from scratch, use the `@spine-platform-kotlin:kotlin-init` agent (via the
-`/kotlin-init` slash command).
+workflow. To generate a project from scratch, use the
+`spine-platform-kotlin:kotlin-init` skill, which runs the agent of the same name.
 
 ## Language Resolution
 

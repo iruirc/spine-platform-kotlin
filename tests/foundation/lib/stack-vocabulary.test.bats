@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# changed: sweep skills agents commands
+# changed: sweep skills agents
 # A `## Stack` line is `- <Line label>: <value>` with a value `## Axes` lists; any other
 # label or value is one spine-toolkit:stack-detect never reads, and its axis is asked on every task.
 
@@ -10,7 +10,7 @@ setup() {
   L="$ROOT/skills/kotlin-setup/locales"
   CHOICE="$ROOT/skills/architecture-choice/SKILL.md"
   INIT="$ROOT/agents/kotlin-init.md"
-  CMD="$ROOT/commands/kotlin-init.md"
+  INIT_SKILL="$ROOT/skills/kotlin-init/SKILL.md"
 }
 
 axis_values() {
@@ -52,7 +52,7 @@ axes() {
 
 @test "every stack line the plugin names uses a line label" {
   labels="$(table_rows '| Axis | Line label |' "$SETUP" | cell 2 | ticks)"
-  found="$(grep -rhoE '`- [A-Z][A-Za-z ]*:' "$ROOT/agents" "$ROOT/skills" "$ROOT/commands" | sed 's/^`- //; s/:$//' | sort -u)"
+  found="$(grep -rhoE '`- [A-Z][A-Za-z ]*:' "$ROOT/agents" "$ROOT/skills" | sed 's/^`- //; s/:$//' | sort -u)"
   [ "$(grep -c . <<<"$found")" -ge 5 ] || { echo "found $(grep -c . <<<"$found") labels; the scan went vacuous"; return 1; }
   while IFS= read -r l; do
     grep -qxF -- "$l" <<<"$labels" || { echo "\`- $l:\` is named somewhere but is no line label"; return 1; }
@@ -129,7 +129,7 @@ axes() {
   grep -qF '| Order | Axis | Options and default |' "$INIT" || { echo "the scan did not reach the dialog"; return 1; }
   for gone in 'Gradle Groovy' 'kotlinx-cli' 'API 21+' 'API 23+'; do
     ! grep -qF -- "$gone" "$INIT" || { echo "init still offers $gone"; return 1; }
-    ! grep -qF -- "$gone" "$CMD" || { echo "the command still names $gone"; return 1; }
+    ! grep -qF -- "$gone" "$INIT_SKILL" || { echo "the skill still names $gone"; return 1; }
   done
 }
 
@@ -143,7 +143,7 @@ axes() {
 
 @test "kotlin-init names no later release" {
   n=0
-  for f in "$INIT" "$CMD"; do
+  for f in "$INIT" "$INIT_SKILL"; do
     [ -s "$f" ] || { echo "missing $f"; return 1; }
     n=$((n + 1))
     ! grep -qiE 'later release|territory, later|single-package initializer' "$f" || { echo "$f: $(grep -iE 'later release|territory, later|single-package initializer' "$f")"; return 1; }

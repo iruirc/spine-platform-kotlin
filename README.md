@@ -36,7 +36,7 @@ CLI / KMP) and ask only the axes that target needs; a Gradle build's modules lan
 `## Modules` when their stack differs from the root's, which is how a monorepo holding a KMP
 client and a Ktor server is configured once.
 
-A project from scratch is this plugin's own command: `/kotlin-init` creates one Gradle build for
+A project from scratch is this plugin's own skill: `/kotlin-init` creates one Gradle build for
 the chosen target and writes the toolkit config from the answers it collected.
 
 ### Codex
@@ -44,7 +44,7 @@ the chosen target and writes the toolkit config from the answers it collected.
 Install it from the `spine` marketplace together with `spine-toolkit` — the commands are in
 [spine-toolkit's README](https://github.com/iruirc/spine-toolkit#codex-cli). Codex gets the whole plugin: `spine-toolkit` dispatches its agents as
 Codex subagents, its knowledge skills are available, and `runtimes/codex-cli/rules/` carries the
-build and device rules `$spine-toolkit:setup` writes into the project. `/kotlin-init` is a Claude Code command; in Codex, start from an existing project.
+build and device rules `$spine-toolkit:setup` writes into the project. `$spine-platform-kotlin:kotlin-init` creates a project from scratch there too.
 
 Codex caches a plugin by version. To pick up a change at an unchanged version, refresh the
 marketplace and reinstall: `codex plugin marketplace upgrade`, then

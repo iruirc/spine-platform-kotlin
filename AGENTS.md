@@ -31,11 +31,13 @@ en
   Everything core knows about Kotlin arrives here.
 - `skills/` — knowledge skills: `architecture-choice`, `arch-*`, `compose-state`, `nav-*`, `net-*`,
   `persistence-*`, `di-*`, `concurrency-coroutines`, `reactive-flow`, `error-architecture`, `pkg-*`,
-  `release-ops*`, `test-frameworks`, plus `kotlin-setup`
+  `release-ops*`, `test-frameworks`, plus `kotlin-setup` and `kotlin-init`
 - `agents/` — sixteen `kotlin-*` Claude Code subagents, named by the manifest's `## Roles` table;
   `developer`, `tester` and `validator` fan out on `target`
-- `commands/` — `/kotlin-init`, which hands the request to the `kotlin-init` agent. A skill is a slash
-  command of its own, `/spine-platform-kotlin:<name>`; a command file of a skill's name would hide it.
+- there is no commands folder: every slash command is a skill of its own, `/spine-platform-kotlin:<name>`,
+  and a command file of a skill's name would hide the skill. `skills/kotlin-init` runs the `kotlin-init` agent
+  in Claude Code; in Codex it follows that agent's file in the main context, since only the root
+  thread there may ask the user.
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` — host manifests with one identity
   and one version, which `spine-ops: scripts/release.sh` moves in both
 - `CLAUDE.md` — imports `AGENTS.md` for Claude Code
@@ -82,7 +84,7 @@ this repo deliberately keeps no second copy, because a copy of a contract drifts
   Shared instructions must not rely solely on a host-specific environment variable or component.
 - `agents/` are Claude Code subagents; in Codex the orchestrator hands an agent's file to
   `spawn_agent` as its role instructions (`runtimes/codex-cli.md` of spine-toolkit), so keep them
-  free of anything only Claude Code has. `commands/` are Claude Code only.
+  free of anything only Claude Code has.
 - The Codex manifest intentionally omits the Claude dependency declaration: the user installs
   `spine-toolkit` beside this plugin. A skill that only `spine-toolkit` or an agent drives —
   `manifest`, `kotlin-setup`, `gradle-toolchain` — carries `policy.allow_implicit_invocation: false`
