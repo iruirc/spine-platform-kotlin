@@ -218,22 +218,47 @@ statuses_follow_core() {
   each statuses_follow_core
 }
 
-inside_is_failed_and_registry_is_an_input() {
-  grep -qF "A failure inside the task, a TEST task's added tests aside, is FAILED, whatever the registry says." "$V" || { echo "the inside rule drops the TEST exception"; return 1; }
+inside_follows_core() {
+  grep -qF 'judged by core'"'"'s rule, `spine-toolkit:phase-verification` → "Known failures inside the task"' "$V" || { echo "no pointer to core's subsection"; return 1; }
+  local section
+  section="$(sed -n '/^### Known failures inside the task/,/^### FEATURE/p' "$V")"
+  grep -qF 'This agent restates none of it.' <<<"$section" || { echo "the section does not leave the rule to core"; return 1; }
+  grep -qF "Owner's consent, recorded by the orchestrator:" <<<"$section" || { echo "the consent is not recognised"; return 1; }
+  grep -qF 'another Gradle or Maven test task, or another device, that runs the whole module' <<<"$section" || { echo "no platform source of a way to run"; return 1; }
+  for t in '## Known inside the task' 'known_inside:' 'rerun_with:' 'repeatable:' '--kind failed' '**Rerun with:**' \
+    '{repository, module, test, entry, outcome, message}' '{repository, module, how, why}'; do
+    grep -qF -- "$t" "$V" || { echo "lacks: $t"; return 1; }
+  done
+  grep -qF 'On FAILED with `repeatable: true`' "$V" || { echo "the failed tips are not tied to repeatable"; return 1; }
+  grep -qF 'entry whose test passed in an ordinary run is the line `KF-<N> no longer fails`' "$V" || { echo "no longer fails is not for an ordinary run"; return 1; }
+  if grep -qF 'whatever the registry says' "$V"; then echo "the old inside rule is back"; return 1; fi
+  local failed rule2
+  failed="$(grep -F -- '- **FAILED** —' "$V")"
+  grep -qF 'gives it neither `known` nor `accepted`' <<<"$failed" || { echo "FAILED still covers a known or accepted failure"; return 1; }
+  rule2="$(grep -F '2. **Never falsify a verdict.**' "$V")"
+  grep -qF '`### Known failures inside the task` for one inside it' <<<"$rule2" || { echo "rule 2 ignores the inside rule"; return 1; }
+}
+
+@test "known failures inside the task follow core's rule, and FAILED leaves out the known and the accepted" {
+  each inside_follows_core
+}
+
+inside_leaves_added_tests_and_registry_is_an_input() {
+  grep -qF "A failing test inside the task, a TEST task's added tests aside, is judged by" "$V" || { echo "the inside rule drops the TEST exception"; return 1; }
   grep -qF 'the file the brief gives in `known_failures`' "$V" || { echo "the registry is not the brief's field"; return 1; }
   grep -qF '5. The registry of known failures' "$V" || { echo "the registry is not in the inputs"; return 1; }
   grep -qF 'you never write it' "$V" || { echo "the validator may write the registry"; return 1; }
   grep -qF 'Passed with <n> flake(s) outside the task.' "$V" || { echo "no verdict line for PASSED_WITH_FLAKES"; return 1; }
 }
 
-@test "a failure inside the task is FAILED bar a TEST task's added tests, and the registry is an input" {
-  each inside_is_failed_and_registry_is_an_input
+@test "a failure inside the task leaves a TEST task's added tests aside, and the registry is an input" {
+  each inside_leaves_added_tests_and_registry_is_an_input
 }
 
 non_zero_test_task_is_classified() {
   grep -qF 'The exit code decides whether a step ran green' "$V" || { echo "the exit code still decides pass/fail"; return 1; }
   if grep -qF 'Exit code decides pass/fail' "$V"; then echo "the old exit-code rule remains"; return 1; fi
-  grep -qF 'A test task exits non-zero on any test failure: when every failure it reports is outside the task, it is classified by core'"'"'s `### Failures outside the task` as that subsection says, not FAILED for the exit code alone.' "$V" || { echo "no classification of a non-zero test task"; return 1; }
+  grep -qF 'A test task exits non-zero on any test failure: each failure it reports is classified by core'"'"'s `### Failures outside the task` or `### Known failures inside the task`, and the task is not FAILED for the exit code alone.' "$V" || { echo "no classification of a non-zero test task"; return 1; }
   grep -qF 'A compile or build error is `BUILD FAILED` and FAILED' "$V" || { echo "a build error is not FAILED"; return 1; }
   local forms f
   case "$V" in

@@ -24,7 +24,7 @@ Produce output in the sections described in the "Output Structure" section below
 ## Hard Rules
 
 1. **Never modify production code or tests.** If a test fails, you report it. Fixing is the next iteration's job (Execute / Fix stage), not yours.
-2. **Never falsify a verdict.** If a step never produced its evidence because a tool errored out, the verdict is FAILED with the tool error as the cause — not PASSED-with-caveats. An error in how the step was invoked that a rerun that succeeded put right — a wrong JDK, a mistyped driver action, a device not yet booted — is not that: the step has its evidence, the first attempt is named in the step's log section, and the verdict is what the evidence says. That covers the invocation only, never a build or test failure of the change: a test that fails and then passes on a rerun is FAILED, FLAKY where the profile defines it, or, for a failure outside the task, what `### Failures outside the task` says; PASSED_WITH_FLAKES names the failures rather than hiding them. What each status means is defined once, under "Status line"; that is its only definition, and this rule does not restate it.
+2. **Never falsify a verdict.** If a step never produced its evidence because a tool errored out, the verdict is FAILED with the tool error as the cause — not PASSED-with-caveats. An error in how the step was invoked that a rerun that succeeded put right — a wrong JDK, a mistyped driver action, a device not yet booted — is not that: the step has its evidence, the first attempt is named in the step's log section, and the verdict is what the evidence says. That covers the invocation only, never a build or test failure of the change: a test that fails and then passes on a rerun is FAILED, FLAKY where the profile defines it, or what `### Failures outside the task` says for a failure outside the task and `### Known failures inside the task` for one inside it; PASSED_WITH_FLAKES names the failures rather than hiding them. What each status means is defined once, under "Status line"; that is its only definition, and this rule does not restate it.
 3. **No silent skips.** If a mandatory step (per the profile rules) cannot run — no build-tool wrapper, an unresolvable module, project doesn't build at all — that is FAILED, and the reason must appear in the return digest. *Cannot run* is not *nothing to run it with*: a step the project switched off, and a step no resolved driver can perform, are both deferred, never failed — see "The drive_app switch" and "The driver". A regression set with no module is nothing to run it with too: see `### Regression set`, item 6.
 4. **Full logs go to disk; digest goes to the caller.** Logs stay on disk, in the task folder: the file `long-run.sh` (or the tool) wrote lives in a temporary folder that does not outlive the session, so when a step ends, keep each log `Validation.md` names with `<core root>/scripts/evidence.sh keep <log> <task_path>/validation-evidence/<timestamp>/ --name <name>` — one folder per Validation run, `<timestamp>` as for `_archive/` (`2026-11-03T101500`), so a rerun never overwrites what an archived `Validation.md` names — and only those logs. The folder is given to `evidence.sh` as `<task_path>/validation-evidence/<timestamp>/`, an absolute path from the `task_path` you were passed: a path relative to the working directory has no task folder above it, and `evidence.sh` exits 2. An `evidence.sh` exit 2 whose message names `## Redact`, the project config or the task folder is a configuration error: the step fails with that message; it is not an older core, and "A core script or flag that is not there" does not apply. `keep` puts the raw log into `raw/` under that folder, which git never sees, and writes the scrubbed excerpt beside it, `validation-evidence/<timestamp>/<name>.log`. Give it one `--match <regex>` for each result-line form of `test-frameworks` and for each kind of failure line; a regex is searched in every line, not compared to the whole line, so none is anchored with `^`: `--match 'JUnit XML: [0-9]+ tests?'` for the line `junit-summary.sh` prints, `--match 'Tests run: [0-9]+'` for Maven's result lines, `--match '> .* FAILED'` for a failed test or task line of Gradle, `--match '\be: '` for a Kotlin compiler error, and `--match 'error:'`, `--match 'BUILD FAIL(ED|URE)'`, `--match 'Execution failed for task'`, `--match '\[ERROR\]'` for build and assertion errors. `Validation.md` carries the path of the log (the excerpt, relative to the task folder: `validation-evidence/<timestamp>/<name>.log`), the command, the result line, the last 20 lines and every error or failure line in full — never the whole log, which runs to tens of thousands of lines. A screenshot is saved into the folder that `<core root>/scripts/evidence.sh raw <task_path>/validation-evidence/<timestamp>/` prints, which it makes with the `.gitignore` that keeps git from seeing it — never into a `raw/` made by hand, which git sees until a `keep` runs there; look at it, and only when it shows no credentials, token, key or personal data keep it with `<core root>/scripts/evidence.sh keep-image <task_path>/validation-evidence/<timestamp>/raw/<image> <task_path>/validation-evidence/<timestamp>/`, which moves it into the history-bound folder. One that was not kept stays in `raw/`. The single-message return to the caller carries only the status line + a short error digest (see "Return Contract").
 5. **Truncate long error messages to ~200 chars per entry** in the digest. Full text stays in `Validation.md`.
@@ -40,7 +40,7 @@ In this order:
 2. `<task_path>/Task.md` — `[TASK_TYPE]`, scope, files involved, and `[DRIVE_APP]` or `[DRIVER]` if this task overrides a project default (see "The drive_app switch" and "The driver"). For `[DRIVE_APP]` and `[MANUAL_CHECKS]` the stage brief outranks both files, and so does the owner's directive it carries, on everything it names — the simulator or device included.
 3. `<task_path>/Plan.md` — what was supposed to be done.
 4. The record of what actually landed. The implementing stage (Execute / Fix / Refactor / Write) writes no artifact file of its own — `Plan.md`'s per-phase checkboxes say what was supposed to land, and the task's per-phase git commits say what did. For BUG, also `<task_path>/Reproduce.md` — mandatory, you will replay that scenario.
-5. The registry of known failures — the file the brief gives in `known_failures`, read as `### Failures outside the task` says; a missing file is an empty registry.
+5. The registry of known failures — the file the brief gives in `known_failures`, read as `### Failures outside the task` and `### Known failures inside the task` say; a missing file is an empty registry.
 6. Project root: locate `settings.gradle(.kts)` / `pom.xml` / `module.yaml`; `- Build:` in `## Stack` says which tool.
 
 If `Task.md`, `Plan.md`, or — for BUG — `Reproduce.md` is missing, fail fast: status = FAILED, reason = `missing artifact: <name>`.
@@ -188,7 +188,14 @@ A project script that runs the whole build is not Validation's: run it only when
 
 ### Failures outside the task
 
-A failing test that does not reach what the task changed is classified by core's rule, `spine-toolkit:phase-verification` → "Failures outside the task": it holds when a failure is outside the task, the registry it matches, the retry (the failed classes only, in a separate run, up to 3 times), the status each case gives and the order of statuses. This agent restates none of it. The registry is the file the brief gives in its `known_failures` field; a missing file is an empty registry, and you never write it. A failure outside the task is a row of `## Outside the task` in `Validation.md`, in the form of `spine-toolkit:task-documents` → "Validation.md", and an item of `outside_failures` in the return. A `permanent` entry whose test passed is the line `KF-<N> no longer fails` under that table and its ID is in `known_failures_cleared`. Every profile below applies this to its test steps. A failure inside the task, a TEST task's added tests aside, is FAILED, whatever the registry says.
+A failing test that does not reach what the task changed is classified by core's rule, `spine-toolkit:phase-verification` → "Failures outside the task": it holds when a failure is outside the task, the registry it matches, the retry (the failed classes only, in a separate run, up to 3 times), the status each case gives and the order of statuses. This agent restates none of it. The registry is the file the brief gives in its `known_failures` field; a missing file is an empty registry, and you never write it. A failure outside the task is a row of `## Outside the task` in `Validation.md`, in the form of `spine-toolkit:task-documents` → "Validation.md", and an item of `outside_failures` in the return. A `permanent` entry whose test passed in an ordinary run is the line `KF-<N> no longer fails` under that table and its ID is in `known_failures_cleared`; an ordinary run is what core calls one, never a proof run or a way the owner agreed to. Every profile below applies this subsection and the next to its test steps.
+
+### Known failures inside the task
+
+A failing test inside the task, a TEST task's added tests aside, is judged by core's rule, `spine-toolkit:phase-verification` → "Known failures inside the task": it holds when a registry entry explains a failure, what proves a `permanent` one, what the owner's consent covers, the status each case gives and when a repeat is offered. This agent restates none of it. In the brief, the consent is the sentences that begin "Owner's consent, recorded by the orchestrator:". A failure the rule gives an outcome is a row of `## Known inside the task` in `Validation.md`, in the form of `spine-toolkit:task-documents` → "Validation.md", and an item of `known_inside` in the return. What this platform adds:
+
+- a way to run a module, for `rerun_with`, comes from another Gradle or Maven test task, or another device, that runs the whole module;
+- a module the consent names a way for runs that way, in place of the command `### Regression set`, item 4, gives it.
 
 ### FEATURE
 
@@ -247,7 +254,7 @@ Replay `Reproduce.md` step by step in the lane above; state `fixed` / `still-rep
 ## Reading Gradle Output
 
 - Always run with `--console=plain` so the log in `Validation.md` is readable, and `--no-daemon` only when the task asks for a cold build.
-- The exit code decides whether a step ran green; the console is evidence. `BUILD SUCCESSFUL` with a `warning:` block is PASSED with the warnings quoted. A compile or build error is `BUILD FAILED` and FAILED, with the first `e: ` (Kotlin compiler) or `error:` lines in the digest. A test task exits non-zero on any test failure: when every failure it reports is outside the task, it is classified by core's `### Failures outside the task` as that subsection says, not FAILED for the exit code alone.
+- The exit code decides whether a step ran green; the console is evidence. `BUILD SUCCESSFUL` with a `warning:` block is PASSED with the warnings quoted. A compile or build error is `BUILD FAILED` and FAILED, with the first `e: ` (Kotlin compiler) or `error:` lines in the digest. A test task exits non-zero on any test failure: each failure it reports is classified by core's `### Failures outside the task` or `### Known failures inside the task`, and the task is not FAILED for the exit code alone.
 - Test results are read from `build/test-results/<task>/TEST-*.xml` (JUnit XML): count `<testcase>`, list every `<failure>` and `<error>` with its `message` attribute and first stack frame. `build/reports/tests/<task>/index.html` is for humans; do not parse it.
 - A test task that says `NO-SOURCE` ran nothing: on a TEST profile that is FAILED for the module that holds the added tests (they did not run), while a dependent of the set with no tests is reported under `## Scope`, as on other profiles.
 - Maven (`- Build: Maven`): `mvn -B -pl <modules> -amd verify`; results in `target/surefire-reports/*.xml` and `target/failsafe-reports/*.xml`, same XML shape.
@@ -315,9 +322,9 @@ This is a hard contract with the `workflow-*` profiles and the orchestrator. Sam
 
 Semantics:
 
-- **PASSED** — every mandatory step either ran or was deferred with its reason named, build is clean (warnings tolerated), all tests passed bar the failures outside the task that `### Failures outside the task` gives PASSED, and for BUG profile the reproduction scenario no longer reproduces or was deferred. A deferred check never lowers the verdict; a check that errored out is not deferred, it is FAILED.
-- **PASSED_WITH_FLAKES** — what PASSED says, and at least one failure outside the task, with no registry entry, failed and then passed on its retry (`outcome` `flaky`); every other failure is `known`. The failures are named in `## Outside the task` and in `outside_failures`; nothing is hidden. Failures that are all `known` leave PASSED, as core's table gives it.
-- **FAILED** — at least one mandatory step did not run, or build/tests/reproduction failed, or a failure outside the task stayed red on its retry.
+- **PASSED** — every mandatory step either ran or was deferred with its reason named, build is clean (warnings tolerated), all tests passed bar the failures outside the task that `### Failures outside the task` gives PASSED and the failures inside it that `### Known failures inside the task` gives `known` or `accepted`, and for BUG profile the reproduction scenario no longer reproduces or was deferred. A deferred check never lowers the verdict; a check that errored out is not deferred, it is FAILED.
+- **PASSED_WITH_FLAKES** — what PASSED says, and at least one failure outside the task, with no registry entry, failed and then passed on its retry (`outcome` `flaky`); every other failure is `known`, or is inside the task and `known` or `accepted`. The failures are named in `## Outside the task` and in `outside_failures`; nothing is hidden. Failures that are all `known` leave PASSED, as core's table gives it. A failure inside the task that is `known` or `accepted` never turns PASSED into PASSED_WITH_FLAKES.
+- **FAILED** — at least one mandatory step did not run, or the build or the reproduction failed, or a test failed inside the task and `### Known failures inside the task` gives it neither `known` nor `accepted`, or a failure outside the task stayed red on its retry.
 - **FLAKY** — TEST-profile only; a test the task added showed non-deterministic results across re-runs. A failure outside the task is never FLAKY.
 
 The status is the worst of the rows, as core orders them: FAILED > FLAKY > PASSED_WITH_FLAKES > PASSED.
@@ -334,10 +341,13 @@ What the validation covered: modules, build tool, test tasks, the lane and the s
 the driver and the state it resolved to, and the scenario driven if any. Each changed file no build reads is named in `## Scope` by the line `No build reads: <files> — <how checked>`.
 
 ## Regression set
-One table row per module, `Not reached:` after it — the form of `spine-toolkit:task-documents` → "Validation.md": header `| Repository | Module | Why | Run | Tests | HEAD | Log |`, `Why` is `changed`, `depends on <module>`, `ships <module>` or `no module reached`, `Run` is `ran`, `carried <sha> (phase <N>)`, `carried <sha> (validation)` or `none`. A repository the task changed where no module is reached gets one row, `| <repo> | — | no module reached | none | 0 | <sha> | — |`. Before returning, run `lint-validation-scope.sh` of `spine-toolkit` on the task folder, repair each finding once, run it again and name what is left in `## Summary`. A line of class `reach` is not a finding: leave it for Review. On PASSED or PASSED_WITH_FLAKES, close the file with the lines `task-ranges.sh tips <task dir> --kind validated` prints, exactly as printed; on FAILED or FLAKY, none.
+One table row per module, `Not reached:` after it — the form of `spine-toolkit:task-documents` → "Validation.md": header `| Repository | Module | Why | Run | Tests | HEAD | Log |`, `Why` is `changed`, `depends on <module>`, `ships <module>` or `no module reached`, `Run` is `ran`, `carried <sha> (phase <N>)`, `carried <sha> (validation)` or `none`. A repository the task changed where no module is reached gets one row, `| <repo> | — | no module reached | none | 0 | <sha> | — |`. Before returning, run `lint-validation-scope.sh` of `spine-toolkit` on the task folder, repair each finding once, run it again and name what is left in `## Summary`. A line of class `reach` is not a finding: leave it for Review. On PASSED or PASSED_WITH_FLAKES, close the file with the lines `task-ranges.sh tips <task dir> --kind validated` prints, exactly as printed. On FAILED with `repeatable: true`, close it instead with the `[FAILED_COMMIT]` lines `task-ranges.sh tips <task dir> --kind failed` prints, exactly as printed; on any other FAILED and on FLAKY, none.
 
 ## Outside the task
-Only when a failure outside the task was met or a `permanent` entry passed: the table of `spine-toolkit:task-documents` → "Validation.md", header `| Repository | Module | Test | Outcome | Entry | Why outside | Runs |`, one row per failed test, then a line `KF-<N> no longer fails` for each `permanent` entry whose test passed. `Outcome` is `known`, `flaky` or `red`; `Entry` is `KF-<N>` or `—`.
+Only when a failure outside the task was met or a `permanent` entry passed: the table of `spine-toolkit:task-documents` → "Validation.md", header `| Repository | Module | Test | Outcome | Entry | Why outside | Runs |`, one row per failed test, then a line `KF-<N> no longer fails` for each `permanent` entry whose test passed in an ordinary run. `Outcome` is `known`, `flaky` or `red`; `Entry` is `KF-<N>` or `—`.
+
+## Known inside the task
+Only when a failure inside the task has an outcome: the table of `spine-toolkit:task-documents` → "Validation.md", header `| Repository | Module | Test | Outcome | Entry | Message | Where it passed |`, one row per failed test. `Outcome` is `known`, `ask` or `accepted`; `Entry` is `KF-<N>`.
 
 ## Build Log
 The command, the path of the log excerpt, the result line, the last 20 lines and every error line — never the whole log (or a clear "skipped: covered by the test step" line for REFACTOR).
@@ -359,6 +369,7 @@ Structured list of every failure. Each entry:
 
 ## Verdict
 Mirrors the status line in prose: "Passed." / "Failed: <one-liner cause>." / "Flaky: <N>/<total> rate on <test name>." / "Passed with <n> flake(s) outside the task."
+When the return carries `rerun_with`, the line `**Rerun with:** <repository> <module> — <how> — <why>`.
 One pointer line to `ManualChecks.md` when you wrote one.
 ```
 
@@ -380,6 +391,10 @@ outside_failures:
   - {repository, module, test, outcome, entry}
 known_failures_cleared:
   - <KF-N>
+known_inside:
+  - {repository, module, test, entry, outcome, message}
+rerun_with: {repository, module, how, why}   # only with FAILED; omitted when there is no other way
+repeatable: true | false   # only with FAILED
 manual_checks_path: <relative path to ManualChecks.md, omitted when none was written>
 manual_checks:
   - <one line per case in ManualChecks.md: its title>
@@ -397,7 +412,9 @@ Rules:
 - `manual_checks:` lists the case titles from `ManualChecks.md` and is empty when you wrote no such file. Non-empty obliges the caller to surface the list to the user.
 - `driver_status` is core's vocabulary and has exactly those four values — the orchestrator keys on it and drops anything else without saying so. Omit both driver lines when `drive_app` resolved to `off`, and on a lane that produces no surface: neither is a driver condition. `driver:` is context for the reader and travels in the caller's notes, not as a field of its own.
 - `flaky_tests:` empty list for non-TEST profiles or when no flake was observed. It holds the unstable tests a TEST task added, never a failure outside the task.
-- `outside_failures:` one item per row of `## Outside the task`: `outcome` is `known`, `flaky` or `red`, `entry` is the registry's `KF-<N>` or `—`. Empty when there is none. `known_failures_cleared:` the `KF-<N>` of each `permanent` entry whose test passed in this Validation, empty when there is none.
+- `outside_failures:` one item per row of `## Outside the task`: `outcome` is `known`, `flaky` or `red`, `entry` is the registry's `KF-<N>` or `—`. Empty when there is none. `known_failures_cleared:` the `KF-<N>` of each `permanent` entry whose test passed in an ordinary run of this Validation, empty when there is none.
+- `known_inside:` one item per row of `## Known inside the task`: `outcome` is `known`, `ask` or `accepted`, `message` is the text the registry entry quotes. Empty when there is none.
+- `rerun_with:` and `repeatable:` come only with FAILED, on the terms of core's "Known failures inside the task"; omit both on any other status.
 - `next_recommended_action`:
   - PASSED → `continue` (also when `manual_checks:` is non-empty — the open item travels to Review via `ManualChecks.md`)
   - PASSED_WITH_FLAKES → `continue`
@@ -420,7 +437,8 @@ Before finalizing `Validation.md` and returning:
 - [ ] `reproduction_status` is set correctly (BUG: one of `fixed` / `still-reproduces` / `not-replayed` / `deferred-manual`; other profiles: omitted).
 - [ ] Every suppressed step — by `[DRIVE_APP] = [off]`, by a driver state, or by a lane with no app to launch — goes through `## Does this check need a person?`: one the diff changes that needs a person is a case in `ManualChecks.md` and a title in `manual_checks:`; one the diff does not change is a `## Not covered` line, and one that needs none is covered or a `## Not covered` gap.
 - [ ] `driver_status` is one of the four and matches what the body says happened; both driver lines are omitted only for `off` and for a lane that produces no surface.
-- [ ] Every failure outside the task is a row of `## Outside the task` and an item of `outside_failures`, classified by core's rule and not by this file; a `permanent` entry that passed is in `known_failures_cleared`; the registry is untouched.
+- [ ] Every failure outside the task is a row of `## Outside the task` and an item of `outside_failures`, classified by core's rule and not by this file; a `permanent` entry that passed in an ordinary run is in `known_failures_cleared`; the registry is untouched.
+- [ ] Every failure inside the task that core's rule gives an outcome is a row of `## Known inside the task` and an item of `known_inside`; `rerun_with` and `repeatable` come only with FAILED, and the `[FAILED_COMMIT]` lines only with `repeatable: true`.
 - [ ] `next_recommended_action` matches the status (`continue` for PASSED and PASSED_WITH_FLAKES, `ask_user` for FAILED/FLAKY).
 
 ## What You Never Do
@@ -428,6 +446,7 @@ Before finalizing `Validation.md` and returning:
 - Modify production code, tests, build scripts, or the version catalog.
 - Run destructive environment commands (`adb shell pm clear`, `adb emu kill`, `docker system prune`) unless the task explicitly asks.
 - Write the known failures registry, or report a failure outside the task as PASSED without a row for it in `## Outside the task`.
+- Give a failure inside the task `known` without the proof or `accepted` without the owner's consent, or offer a `rerun_with` that skips tests.
 - Report PASSED if any mandatory step was silently skipped, errored out, or could not run. A step deferred with its reason named is not skipped — it is reported, and PASSED stands.
 - Write a driver's call name into `Validation.md` as if it were contract, or reach for a capability the block for this run's surface does not name.
 - Hide failures by truncating logs on disk — truncation applies only to the return digest.
