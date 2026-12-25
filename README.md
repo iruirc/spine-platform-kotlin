@@ -113,8 +113,10 @@ through it, or invoked by name by an agent.
 
 ## Requirements
 
-- `spine-toolkit` `>=2.78.0 <3`, declared as a dependency in `plugin.json`; 2.78.0 is the release that
-  adds `hold` to the driver vocabulary, which the UI validator plans a held finger with. 2.61.0 reads `## TestScopes` and checks a declared module by its parts, which `test-frameworks` → "Module parts"
+- `spine-toolkit` `>=2.82.0 <3`, declared as a dependency in `plugin.json`; 2.82.0 is the release that
+  adds the subsection `### Known failures inside the task` of `phase-verification`, which the validators
+  follow, and `task-ranges.sh tips --kind failed`, whose lines close a failed `Validation.md`.
+  2.78.0 added `hold` to the driver vocabulary, which the UI validator plans a held finger with. 2.61.0 reads `## TestScopes` and checks a declared module by its parts, which `test-frameworks` → "Module parts"
   serves. 2.56.0 defined `<Tasks>`, the configurable task root the agents name.
   An installed core outside that range is not a warning: the host demotes this plugin and it does not load at all.
 - The validators drive Android and desktop apps through the driver the project resolved — the

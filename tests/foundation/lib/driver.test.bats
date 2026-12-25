@@ -45,9 +45,10 @@ setup() {
   # 2.56.0: core defines <Tasks>, the configurable task root, which the agents now name.
   # 2.61.0: core reads ## TestScopes and checks a declared module by parts, which test-frameworks ## Module parts serves.
   # 2.78.0: core's driver vocabulary has hold, which the UI validator plans a held finger with.
+  # 2.82.0: core judges a known failure inside the task and prints the [FAILED_COMMIT] lines, `tips --kind failed`, which the validators follow and write.
   run python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["dependencies"]; print([x["version"] for x in d if x["name"]=="spine-toolkit"][0])' "$ROOT/.claude-plugin/plugin.json"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$output" = ">=2.78.0 <3" ] || { echo "floor: $output"; return 1; }
+  [ "$output" = ">=2.82.0 <3" ] || { echo "floor: $output"; return 1; }
 }
 
 @test "the vendored manifest lint is the copy that knows the Driver block" {
