@@ -255,10 +255,19 @@ inside_leaves_added_tests_and_registry_is_an_input() {
   each inside_leaves_added_tests_and_registry_is_an_input
 }
 
+profile_rules_allow_core_cases() {
+  [ "$(grep -cE '^- \*\*The test step\*\* .*mandatory.*bar what the two subsections above allow' "$V")" -eq 3 ] || { echo "FEATURE, BUG and REFACTOR do not all allow what core's subsections allow"; return 1; }
+  [ "$(grep -F 'a failing test the task did not add' "$V" | grep -cF '`### Known failures inside the task`')" -eq 2 ] || { echo "a TEST task's other failing tests are not sent to the inside rule"; return 1; }
+}
+
+@test "the profile rules allow what core's two subsections allow, and TEST names both" {
+  each profile_rules_allow_core_cases
+}
+
 non_zero_test_task_is_classified() {
   grep -qF 'The exit code decides whether a step ran green' "$V" || { echo "the exit code still decides pass/fail"; return 1; }
   if grep -qF 'Exit code decides pass/fail' "$V"; then echo "the old exit-code rule remains"; return 1; fi
-  grep -qF 'A test task exits non-zero on any test failure: each failure it reports is classified by core'"'"'s `### Failures outside the task` or `### Known failures inside the task`, and the task is not FAILED for the exit code alone.' "$V" || { echo "no classification of a non-zero test task"; return 1; }
+  grep -qF 'A test task exits non-zero on any test failure: each failure it reports, a TEST task'"'"'s added tests aside, is classified by core'"'"'s `### Failures outside the task` or `### Known failures inside the task`, and the task is not FAILED for the exit code alone.' "$V" || { echo "no classification of a non-zero test task"; return 1; }
   grep -qF 'A compile or build error is `BUILD FAILED` and FAILED' "$V" || { echo "a build error is not FAILED"; return 1; }
   local forms f
   case "$V" in
