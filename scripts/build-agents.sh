@@ -93,7 +93,7 @@ def build(path):
             continue
         values = {}
         if not m.group(2):
-            while i < len(lines) and lines[i] != '-->':
+            while i < len(lines) and lines[i] != '-->' and not lines[i].startswith(MARK):
                 v = VALUE.fullmatch(lines[i])
                 if not v:
                     # The empty string after the last newline is the end of the file, not a line.
@@ -104,14 +104,18 @@ def build(path):
                 else:
                     values[v.group(1)] = v.group(2) or ''
                 i += 1
-            if i == len(lines):
+            if i == len(lines) or lines[i] != '-->':
                 error(path, f'include is not closed, line {at}')
-                break
+                used.add(m.group(1))
+                continue
             i += 1
         out.append(fill(path, m.group(1), values))
     text = ''.join(out)
     if '{{' in text:
         error(path, '{{ left in the text')
+    # A misspelled or indented include is no include: without this the agent would lose the rule.
+    if re.search(r'<!--\s*include', text):
+        error(path, 'an include is left in the text')
     return text
 
 sources = sorted(glob.glob(f'{SRC}/*.md'))

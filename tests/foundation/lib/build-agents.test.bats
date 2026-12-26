@@ -125,6 +125,22 @@ broken() {   # <text>
   broken "one.md: include is not closed"
 }
 
+@test "an include not closed before the next one is named, not the lines after it" {
+  printf '<!-- include: rule\napp: x\nnote: \n<!-- include: rule\napp: y\nnote: \n-->\n' >"$S/one.md"
+  broken "one.md: include is not closed, line 1"
+  [ "$(grep -c 'one.md' <<<"$output")" -eq 1 ] || { echo "$output"; return 1; }
+}
+
+@test "a misspelled or indented include does not reach the agent as text" {
+  for line in '<!--include: plain -->' '  <!-- include: plain -->'; do
+    printf '%s\n' "$line" >"$S/one.md"
+    broken "one.md: an include is left in the text"
+  done
+  printf 'top\n' >"$S/one.md"
+  echo '  <!-- include: plain -->' >>"$S/shared/rule.md"
+  broken "two.md: an include is left in the text"
+}
+
 @test "an include that cannot be read is an error" {
   printf '<!-- include rule -->\n' >"$S/one.md"
   broken "one.md: unreadable include"
