@@ -13,7 +13,7 @@ setup() {
   local rc=0
   hits="$(git -C "$ROOT" grep --untracked --full-name -l 'CLAUDE-spine-toolkit')" || rc=$?
   [ "$rc" -le 1 ] || { echo "git grep exited $rc — the scan did not run"; return 1; }
-  offenders="$(grep -vE '^(agents/|skills/kotlin-setup/|conventions/i18n\.md|README\.md|tests/)' <<<"$hits" || true)"
+  offenders="$(grep -vE '^(agents/|agents-src/|skills/kotlin-setup/|conventions/i18n\.md|README\.md|tests/)' <<<"$hits" || true)"
   [ -z "$offenders" ] || { echo "legacy config name outside the whitelist:"; echo "$offenders"; return 1; }
 }
 

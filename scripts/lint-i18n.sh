@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 #   any *.ru.md anywhere             (Russian-only mirrors)
 #   skills/<name>/SKILL.md           (only inside frontmatter description: bilingual triggers or one line)
 #   agents/<name>.md                 (only inside frontmatter description: bilingual triggers)
+#   agents-src/validators/<name>.md  (the same; the fragments in shared/ are plain English files)
 #
 # Anything else with cyrillic chars is a violation. Scanned file types: md, json,
 # yml, yaml, js, sh, bats, zsh — an extensionless file is out of scope, since the
@@ -29,10 +30,16 @@ while IFS= read -r -d '' f; do
     ./scripts/lint-i18n.sh) continue ;;
   esac
 
-  # For SKILL.md / agents/*.md, allow cyrillic ONLY inside the
+  # For SKILL.md / agents/*.md and the agents' sources, allow cyrillic ONLY inside the
   # frontmatter description block (between the first two --- lines).
+  kind=plain
   case "$f" in
-    ./skills/*/SKILL.md|./agents/*.md)
+    # `*` matches `/` too, so the sources' pattern below would take the fragments with it.
+    ./agents-src/validators/shared/*) ;;
+    ./skills/*/SKILL.md|./agents/*.md|./agents-src/validators/*.md) kind=frontmatter ;;
+  esac
+  case "$kind" in
+    frontmatter)
       python3 - "$f" <<'PY' || violations=$((violations + 1))
 import re, sys
 path = sys.argv[1]

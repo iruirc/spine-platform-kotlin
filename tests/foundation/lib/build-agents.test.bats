@@ -15,6 +15,11 @@ setup() {
   printf 'same\n\n' >"$S/shared/plain.md"
 }
 
+@test "the built agents match their sources" {
+  run "$ROOT/scripts/build-agents.sh" --check
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
 B() { run "$R/scripts/build-agents.sh" "$@"; }
 
 # Exit 2 with the text in the output and nothing written, in both modes.
@@ -158,4 +163,23 @@ broken() {   # <text>
     [ "$status" -eq 2 ]
     [ "$output" = "usage: scripts/build-agents.sh [--check]" ]
   done
+}
+
+# No test runs scripts/lint-i18n.sh on the repository; this one runs a copy of it in the small one.
+@test "lint-i18n takes Russian in a source's description and nowhere else in agents-src" {
+  cp "$ROOT/scripts/lint-i18n.sh" "$R/scripts/"
+  rm "$S/two.md"   # it has no frontmatter, which the lint asks of every source
+  ru="$(printf '\320\226')"
+  printf -- '---\nname: one\ndescription: |\n  %s\n---\nbody\n' "$ru" >"$S/one.md"
+  run "$R/scripts/lint-i18n.sh"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  echo "$ru" >>"$S/one.md"
+  run "$R/scripts/lint-i18n.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"agents-src/validators/one.md:7: cyrillic outside frontmatter"* ]] || { echo "$output"; return 1; }
+  printf -- '---\nname: one\n---\nbody\n' >"$S/one.md"
+  echo "$ru" >>"$S/shared/plain.md"
+  run "$R/scripts/lint-i18n.sh"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"shared/plain.md:3: cyrillic in non-localized file"* ]] || { echo "$output"; return 1; }
 }
