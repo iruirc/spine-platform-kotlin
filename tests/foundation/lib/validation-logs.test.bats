@@ -297,3 +297,26 @@ PY
   grep -qF '`<core root>/scripts/long-run.sh stop <log>`' "$srv" || { echo "server: not stopped through long-run.sh"; return 1; }
   grep -qF '`<core root>/scripts/evidence.sh keep <log> <task_path>/validation-evidence/<timestamp>/ --name boot' "$srv" || { echo "server: boot log not kept"; return 1; }
 }
+
+@test "the build step of every validator records the excerpt, not the log" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    line="$(grep -E '^2\. \*\*Build step\*\*' "$f")"
+    grep -qF 'Record it in `Validation.md ## Build Log` — the path of the log excerpt, its result line, tail and error lines, never the whole log.' <<<"$line" \
+      || { echo "$(basename "$f"): $line"; return 1; }
+  done
+}
+
+@test "the test step of every validator says where results are read, and the server one knows Amper" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    grep -E '^3\. \*\*Test step\*\*' "$f" | grep -qiF 'read results per `## Reading Gradle Output`' || { echo "$(basename "$f")"; return 1; }
+  done
+  s="$ROOT/agents/kotlin-server-validator.md"
+  grep -E '^2\. \*\*Build step\*\*' "$s" | grep -qF 'Amper `./amper build`'
+  grep -E '^3\. \*\*Test step\*\*' "$s" | grep -qF 'Amper `./amper test`'
+}
+
+@test "the ui validator speaks of an emulator and gives no Maven flag" {
+  u="$ROOT/agents/kotlin-ui-validator.md"
+  ! grep -qi 'simulator' "$u" || { grep -ni 'simulator' "$u" | cut -c1-120; return 1; }
+  ! grep -qF -- '-fae' "$u" || { echo "a Maven flag in the ui validator"; return 1; }
+}

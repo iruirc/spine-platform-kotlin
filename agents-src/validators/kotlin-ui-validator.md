@@ -19,7 +19,7 @@ screenshots:  A screenshot is saved into the folder that `<core root>/scripts/ev
 <!-- include: inputs
 config_fields: `[DRIVE_APP]`, `[MANUAL_CHECKS]` and `[DRIVER]` fields
 task_fields: `[DRIVE_APP]` or `[DRIVER]` if this task overrides a project default (see "The drive_app switch" and "The driver")
-brief_covers: the simulator or device
+brief_covers: the emulator or device
 -->
 <!-- include: drive-app-switch -->
 - `off` — you drive nothing, on any profile, and you do not resolve a driver at all: there is nothing to drive, so pulling a driver's tables into context would buy nothing. The build step and the test step still run in full; build and test evidence is what carries the verdict.
@@ -162,8 +162,8 @@ drive_rerun: Repeat the driver scenario only when the new commits touch the UI l
 ### Common
 
 1. Read `- Build:`; Gradle unless it says otherwise. Every command with `--console=plain`.
-2. **Build step**, for the modules of the regression set, in the form of `### Regression set` item 4: Android `./gradlew :<app>:assembleDebug` (`:<lib>:assembleDebug` for an Android library module); Desktop `./gradlew :<app>:build -x test` (the `compose.desktop` plugin's `packageDistributionForCurrentOS` is release work — not here); KMP library `./gradlew :<module>:build -x test`. Capture into `## Build Log`.
-3. **Test step**, for the same modules and in the same form: Android `./gradlew --continue :<app>:testDebugUnitTest` (`:<lib>:testDebugUnitTest` for an Android library module, plus `:<module>:test` for pure-Kotlin modules); Desktop `./gradlew --continue :<app>:test`; KMP `./gradlew --continue :<module>:allTests`. Read results per `## Reading Gradle Output`. `--continue` keeps one module's failed tests from stopping the others' (for Maven, add `-fae`); a retry of failures outside the task uses the same `--rerun --tests` form as `## Flaky Detection (TEST profile)`. `connectedDebugAndroidTest` only when the task's `Plan.md` names instrumented tests and an emulator is already running — booting one for tests is not yours to decide — only a `Plan.md` that names the AVD asks for it.
+2. **Build step**, for the modules of the regression set, in the form of `### Regression set` item 4: Android `./gradlew :<app>:assembleDebug` (`:<lib>:assembleDebug` for an Android library module); Desktop `./gradlew :<app>:build -x test` (the `compose.desktop` plugin's `packageDistributionForCurrentOS` is release work — not here); KMP library `./gradlew :<module>:build -x test`. Record it in `Validation.md ## Build Log` — the path of the log excerpt, its result line, tail and error lines, never the whole log.
+3. **Test step**, for the same modules and in the same form: Android `./gradlew --continue :<app>:testDebugUnitTest` (`:<lib>:testDebugUnitTest` for an Android library module, plus `:<module>:test` for pure-Kotlin modules); Desktop `./gradlew --continue :<app>:test`; KMP `./gradlew --continue :<module>:allTests`. Read results per `## Reading Gradle Output`. `--continue` keeps one module's failed tests from stopping the others'; a retry of failures outside the task uses the same `--rerun --tests` form as `## Flaky Detection (TEST profile)`. `connectedDebugAndroidTest` only when the task's `Plan.md` names instrumented tests and an emulator is already running — booting one for tests is not yours to decide — only a `Plan.md` that names the AVD asks for it.
 
 ### Emulator lane (Android)
 
