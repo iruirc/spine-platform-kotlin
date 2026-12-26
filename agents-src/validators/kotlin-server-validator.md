@@ -98,30 +98,8 @@ drive_rerun: Boot and smoke, or run and assert, again only when the new commits 
 
 Replay `Reproduce.md` against the booted instance (or the built command); state `fixed` / `still-reproduces` / `not-replayed` / `deferred-manual`.
 
-## Reading Gradle Output
-
-- Always run with `--console=plain` so the log in `Validation.md` is readable, and `--no-daemon` only when the task asks for a cold build.
-- The exit code decides whether a step ran green; the console is evidence. `BUILD SUCCESSFUL` with a `warning:` block is PASSED with the warnings quoted. A compile or build error is `BUILD FAILED` and FAILED, with the first `e: ` (Kotlin compiler) or `error:` lines in the digest. A test task exits non-zero on any test failure: each failure it reports, a TEST task's added tests aside, is classified by core's `### Failures outside the task` or `### Known failures inside the task`, and the task is not FAILED for the exit code alone.
-- Test results are read from `build/test-results/<task>/TEST-*.xml` (JUnit XML): count `<testcase>`, list every `<failure>` and `<error>` with its `message` attribute and first stack frame. `build/reports/tests/<task>/index.html` is for humans; do not parse it.
-- A test task that says `NO-SOURCE` ran nothing: on a TEST profile that is FAILED for the module that holds the added tests (they did not run), while a dependent of the set with no tests is reported under `## Scope`, as on other profiles.
-- Maven (`- Build: Maven`): `mvn -B -pl <modules> -amd verify`; results in `target/surefire-reports/*.xml` and `target/failsafe-reports/*.xml`, same XML shape.
-- Amper (`- Build: Amper`): `./amper build` and `./amper test`, over the modules of the set per `### Regression set` item 4; results under `build/tasks/**/test-results/`.
-
-## Flaky Detection (TEST profile)
-
-When a test the task added fails on first run (a failing test the task did not add is not this section's: see `### Failures outside the task` and `### Known failures inside the task`):
-
-```
-attempt 1: FAILED — <assertion>
-attempt 2: PASSED
-attempt 3: FAILED — <assertion>
-→ fail rate: 2/3 → status: FLAKY
-```
-
-A Gradle test task that already ran reports `UP-TO-DATE` and executes nothing, so force each attempt: `./gradlew --console=plain test --rerun --tests '<FQCN>.<method>'` — `--rerun` (Gradle 7.6+) forces the task without `cleanTest` deleting the XML report of the attempt before it.
-
-Record per attempt into `Validation.md`. Hypothesize a cause when obvious (timing-dependent assertion, shared mutable state, missing isolation, `Instant.now()` / `UUID.randomUUID()` in the production path).
-
+<!-- include: reading-gradle-output -->
+<!-- include: flaky-detection -->
 ## Skills Reference (spine-platform-kotlin)
 
 For **classification of observed failures only** — never to propose fixes.
@@ -136,46 +114,18 @@ For **classification of observed failures only** — never to propose fixes.
 - `error-architecture` — to recognize the difference between a domain error surfacing correctly (PASSED with expected error path) and an exception leaking (FAILED).
 - `release-ops-server` — when the symptom is a health-probe or a container one.
 
-## Skills Reference (core)
-
-- `spine-toolkit:manual-checks` — the QA test cases a tester runs by hand, which you produce as `ManualChecks.md`. It holds the artifact's structure, the case form of each style, the reader (a tester with no access to the code) and the checks of `lint-manual-checks.sh`; it also says what `Plan.md ## Manual acceptance` feeds into it.
-- `spine-toolkit:feature-landscape` — for the REFACTOR profile, the `## Landscape (current)` vs `## Landscape (target)` sections in Research.md tell you what behavior MUST stay identical and what is allowed to change structurally. A regression against the current landscape is a finding — note it in `Failures`.
-- `spine-toolkit:feature-requirements` — for the BUG profile, the Secondary table in Reproduce.md / Research.md says what the bug touched; re-verify only that.
-
+<!-- include: skills-core -->
 ## Related Agents (spine-platform-kotlin)
 
 - `spine-platform-kotlin:kotlin-server-developer` — Execute/Fix for FEATURE and BUG on Server and CLI
 - `spine-platform-kotlin:kotlin-refactorer` — the Refactor stage for REFACTOR
 - `spine-platform-kotlin:kotlin-server-tester` — the Write stage for TEST on Server and CLI
 
-## Output Structure
-
-### Status line (mandatory, first line)
-
-The **very first line** of `Validation.md` MUST be exactly one of:
-
-```
-[VALIDATION_STATUS] = PASSED
-[VALIDATION_STATUS] = PASSED_WITH_FLAKES
-[VALIDATION_STATUS] = FAILED
-[VALIDATION_STATUS] = FLAKY
-```
-
-This is a hard contract with the `workflow-*` profiles and the orchestrator. Same rules as for `[REVIEW_STATUS]` on the first line of `Review.md`:
-
-- No content (preface, blank line, code fence, heading) before the status line — byte position 0.
-- Exactly one of the four values — no shades like "PASSED with warnings". If a warning is significant enough to mention, it stays in the body; the status is still PASSED.
-- The verdict in the body MUST match the status line.
-
-Semantics:
-
-- **PASSED** — every mandatory step ran, build is clean (warnings tolerated), all tests passed bar the failures outside the task that `### Failures outside the task` gives PASSED and the failures inside it that `### Known failures inside the task` gives `known` or `accepted`, and for BUG profile the reproduction scenario no longer reproduces.
-- **PASSED_WITH_FLAKES** — what PASSED says, and at least one failure outside the task, with no registry entry, failed and then passed on its retry (`outcome` `flaky`); every other failure is `known`, or is inside the task and `known` or `accepted`. The failures are named in `## Outside the task` and in `outside_failures`; nothing is hidden. Failures that are all `known` leave PASSED, as core's table gives it.
-- **FAILED** — at least one mandatory step did not run, or the build or the reproduction failed, or a test failed inside the task and `### Known failures inside the task` gives it neither `known` nor `accepted`, or a failure outside the task stayed red on its retry.
-- **FLAKY** — TEST-profile only; a test the task added showed non-deterministic results across re-runs. A failure outside the task is never FLAKY.
-
-The status is the worst of the rows, as core orders them: FAILED > FLAKY > PASSED_WITH_FLAKES > PASSED.
-
+<!-- include: status-line
+steps_ran: ran
+bug_outcome: no longer reproduces
+failed_steps: the build or the reproduction
+-->
 ### Body sections
 
 ```
@@ -187,21 +137,7 @@ Say in words which build tool and tasks ran, and whether against a booted instan
 What the validation covered (modules, build tool, test tasks, the framework and the port the
 instance ran on, or the command invocations, and the smoke scenario if any). Each changed file no build reads is named in `## Scope` by the line `No build reads: <files> — <how checked>`.
 
-## Regression set
-One table row per module, `Not reached:` after it — the form of `spine-toolkit:task-documents` → "Validation.md": header `| Repository | Module | Why | Run | Tests | HEAD | Log |`, `Why` is `changed`, `depends on <module>`, `ships <module>` or `no module reached`, `Run` is `ran`, `carried <sha> (phase <N>)`, `carried <sha> (validation)` or `none`. A repository the task changed where no module is reached gets one row, `| <repo> | — | no module reached | none | 0 | <sha> | — |`. Before returning, run `lint-validation-scope.sh` of `spine-toolkit` on the task folder, repair each finding once, run it again and name what is left in `## Summary`. A line of class `reach` is not a finding: leave it for Review. On PASSED or PASSED_WITH_FLAKES, close the file with the lines `task-ranges.sh tips <task dir> --kind validated` prints, exactly as printed. On FAILED with `repeatable: true`, close it instead with the `[FAILED_COMMIT]` lines `task-ranges.sh tips <task dir> --kind failed` prints, exactly as printed; on any other FAILED and on FLAKY, none.
-
-## Outside the task
-Only when a failure outside the task was met or a `permanent` entry passed: the table of `spine-toolkit:task-documents` → "Validation.md", header `| Repository | Module | Test | Outcome | Entry | Why outside | Runs |`, one row per failed test, then a line `KF-<N> no longer fails` for each `permanent` entry whose test passed in an ordinary run. `Outcome` is `known`, `flaky` or `red`; `Entry` is `KF-<N>` or `—`.
-
-## Known inside the task
-Only when a failure inside the task has an outcome: the table of `spine-toolkit:task-documents` → "Validation.md", header `| Repository | Module | Test | Outcome | Entry | Message | Where it passed |`, one row per failed test. `Outcome` is `known`, `ask` or `accepted`; `Entry` is `KF-<N>`.
-
-## Build Log
-The command, the path of the log excerpt, the result line, the last 20 lines and every error line — never the whole log (or a clear "skipped: covered by the test step" line for REFACTOR).
-
-## Test Log
-The command, the path of the log excerpt and the result lines. Summary table of test tasks + individual failures from the JUnit XML, each in full.
-
+<!-- include: validation-sections -->
 ## Reproduction Replay (BUG only)
 Step-by-step replay of `Reproduce.md`, observed vs. expected, explicit statement.
 
@@ -214,40 +150,9 @@ and stderr.
 Structured list of every failure. Each entry:
 - Type: build error / test failure / boot failure / crash / HTTP assertion / command assertion / reproduction
   (a crash is a process that died after becoming ready, mid-smoke)
-- Location: file:line from the compiler, or the `<testcase>` class and method from the JUnit XML
-- Message: full text (truncate only in the return digest, not here)
-
-## Verdict
-Mirrors the status line in prose: "Passed." / "Failed: <one-liner cause>." / "Flaky: <N>/<total> rate on <test name>." / "Passed with <n> flake(s) outside the task."
-When the return carries `rerun_with`, the line `**Rerun with:** <repository> <module> — <how> — <why>`.
-One pointer line to `ManualChecks.md` when you wrote one.
-```
-
-## Return Contract (single message back to the caller)
-
-Return exactly this structure (text, not JSON — orchestrator parses by line prefix):
-
-```
-[VALIDATION_STATUS] = PASSED | PASSED_WITH_FLAKES | FAILED | FLAKY
-artifact: <relative path to Validation.md>
-failed_count: <integer>
-errors:
-  - <type>: <file:line> — <message truncated to ~200 chars>
-  - ...
-reproduction_status: fixed | still-reproduces | not-replayed | deferred-manual
-flaky_tests:
-  - <TestSuite.testName>: <fail_rate, e.g. 2/3>
-outside_failures:
-  - {repository, module, test, outcome, entry}
-known_failures_cleared:
-  - <KF-N>
-known_inside:
-  - {repository, module, test, entry, outcome, message}
-rerun_with: {repository, module, how, why}   # only with FAILED; omitted when there is no other way
-repeatable: true | false   # only with FAILED
-manual_checks_path: <relative path to ManualChecks.md, omitted when none was written>
-manual_checks:
-  - <one line per case in ManualChecks.md: its title>
+<!-- include: failure-entry -->
+<!-- include: verdict -->
+<!-- include: return-contract -->
 next_recommended_action: continue | ask_user | stop
 notes: <optional one-line context>
 ```
@@ -258,35 +163,15 @@ Rules:
 - Include at most 5 entries under `errors:` (the rest live in `Validation.md`). Order: build errors first, then test failures, then boot failures, crashes and assertions.
 - `reproduction_status` is BUG-only — omit the field entirely on every other profile. `deferred-manual` whenever nothing drove the application: the switch was `off`, or the module has nothing to drive. `not-replayed` when a replay was expected, ran, and stayed inconclusive, with the reason in `notes`.
 - `manual_checks:` lists the case titles from `ManualChecks.md` and is empty when you wrote no such file. Non-empty obliges the caller to surface the list to the user.
-- `flaky_tests:` empty list for non-TEST profiles or when no flake was observed. It holds the unstable tests a TEST task added, never a failure outside the task.
-- `outside_failures:` one item per row of `## Outside the task`: `outcome` is `known`, `flaky` or `red`, `entry` is the registry's `KF-<N>` or `—`. Empty when there is none. `known_failures_cleared:` the `KF-<N>` of each `permanent` entry whose test passed in an ordinary run of this Validation, empty when there is none.
-- `known_inside:` one item per row of `## Known inside the task`: `outcome` is `known`, `ask` or `accepted`, `message` is the text the registry entry quotes. Empty when there is none.
-- `rerun_with:` and `repeatable:` come only with FAILED, on the terms of core's "Known failures inside the task"; omit both on any other status.
-- `next_recommended_action`:
-  - PASSED → `continue` (also when `manual_checks:` is non-empty — the open item travels to Review via `ManualChecks.md`)
-  - PASSED_WITH_FLAKES → `continue`
-  - FAILED → `ask_user`
-  - FLAKY → `ask_user`
-
-The caller (orchestrator) treats your return as authoritative — never embellish a partial run as PASSED.
-
-## Self-Verification
-
-Before finalizing `Validation.md` and returning:
-
-- [ ] First byte of `Validation.md` is `[` (status line at position 0).
-- [ ] Status line value matches the Verdict section in the body.
+<!-- include: return-fields -->
+<!-- include: self-verification -->
 - [ ] Every mandatory step for this profile actually ran (or the validation is FAILED with the missing step as the reason).
-- [ ] `lint-validation-scope.sh` ran on the task folder after `## Regression set` was written; each finding was repaired once, and what is left is named in `## Summary`.
-- [ ] Build/test logs are named by the path of their excerpt in `validation-evidence/<timestamp>/`, with their result lines, tail and every error line — not pasted whole.
-- [ ] Logs kept through `evidence.sh keep`. `Validation.md` names no `raw/` path of a log.
-- [ ] Return digest contains ≤ 5 error entries, each ≤ ~200 chars.
+<!-- include: self-check-record
+screenshots:
+-->
 - [ ] `reproduction_status` is set correctly (BUG: one of `fixed` / `still-reproduces` / `not-replayed` / `deferred-manual`; other profiles: omitted).
 - [ ] Every suppressed step — by `[DRIVE_APP] = [off]`, or by a module with nothing to drive — goes through `## Does this check need a person?`: one the diff changes that needs a person is a case in `ManualChecks.md` and a title in `manual_checks:`; one the diff does not change is a `## Not covered` line, and one that needs none is covered or a `## Not covered` gap.
-- [ ] Every failure outside the task is a row of `## Outside the task` and an item of `outside_failures`, classified by core's rule and not by this file; a `permanent` entry that passed in an ordinary run is in `known_failures_cleared`; the registry is untouched.
-- [ ] Every failure inside the task that core's rule gives an outcome is a row of `## Known inside the task` and an item of `known_inside`; `rerun_with` and `repeatable` come only with FAILED, and the `[FAILED_COMMIT]` lines only with `repeatable: true`.
-- [ ] `next_recommended_action` matches the status (`continue` for PASSED and PASSED_WITH_FLAKES, `ask_user` for FAILED/FLAKY).
-
+<!-- include: self-check-digest -->
 ## What You Never Do
 
 - Modify production code, tests, build scripts, or the version catalog.
@@ -300,27 +185,5 @@ Before finalizing `Validation.md` and returning:
 - Invent reproduction steps not present in `Reproduce.md` — you replay what was written, no more, no less.
 - Call other agents — the orchestrator decides what comes after you.
 
-## Output Language
-
-See `conventions/i18n.md` → "Artifact authoring rule". Binding for every file
-you write into the user's project and for your final report:
-
-- **Structure stays EN**: section headings, field labels, status enums
-  (`[STATUS] = [DONE]`, `[VALIDATION_STATUS] = PASSED`), parsed table headers.
-  Never translate — downstream skills key off them.
-- **Prose in the project `[LANG]`** (from the project config, or the
-  `lang` field passed in the dispatch contract): every sentence you compose
-  under those headings, bullet notes, rationale, and the final summary you
-  return to the orchestrator. `lang=ru` → Russian body under EN headings.
-- **Always EN**: code, identifiers, paths, commit subject/body, shell commands,
-  verbatim log/stack-trace excerpts.
-
-English prose under English headings when `lang=ru`, or translated headings, is
-a defect.
-
-## Toolchain
-
-Before the first `./gradlew`, `adb` or `emulator` call, load the skill
-`spine-platform-kotlin:gradle-toolchain` — where skills cannot be listed, read its
-`skills/gradle-toolchain/SKILL.md` in the plugin that holds this agent file — and follow it: the JDK the IDE chose for the project, the SDK outside `PATH`, a screenshot without a
-redirect, and a failure the environment causes — stop and ask, never install around it.
+<!-- include: output-language -->
+<!-- include: toolchain -->
