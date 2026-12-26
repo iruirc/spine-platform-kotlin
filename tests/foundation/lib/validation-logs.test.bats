@@ -320,3 +320,7 @@ PY
   ! grep -qi 'simulator' "$u" || { grep -ni 'simulator' "$u" | cut -c1-120; return 1; }
   ! grep -qF -- '-fae' "$u" || { echo "a Maven flag in the ui validator"; return 1; }
 }
+
+@test "no validator says to capture a run into a section of Validation.md" {
+  ! grep -nE 'Capture into `## (Build|Test) Log`' "$ROOT"/agents/*-validator.md | cut -c1-120 | grep . || return 1
+}
