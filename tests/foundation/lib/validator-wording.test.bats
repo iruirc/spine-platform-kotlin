@@ -27,3 +27,12 @@ lacks() {   # <text>
   lacks 'Keep prose concise' || return 1
   has 'Your output is saved as `Validation.md`'
 }
+
+@test "the parameters the orchestrator passes are explained, in one list" {
+  local f
+  for f in $V; do
+    [ "$(sed -n '/^The orchestrator passes:$/,/^$/p' "$f" | grep -oE '^- `[a-z_]+`' | tr -d '\n')" = '- `profile`- `task_path`- `stack`' ] \
+      || { echo "$(basename "$f"): no list of profile, task_path and stack"; return 1; }
+  done
+  has 'absolute path to the task folder'
+}
