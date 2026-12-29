@@ -78,7 +78,7 @@ Gradle, `adb` and the JVM are not part of any of this: they are this platform's 
 and install and launch, and the driver contract has nothing to say about them. What the driver governs
 begins once the app is on screen.
 
-<!-- include: manual-checks-file -->
+<!-- include: gradle-manual-checks-file -->
 - `[MANUAL_CHECKS] = [auto]` — only when something was deferred: `[DRIVE_APP] = [off]` suppressed a mandatory step, or a driver state of `none` / `unavailable` / `incompatible` did, or the lane produces no surface, or the block for this run's surface named no capability the check needed — and then only for a deferred check that the diff changes and that needs a person. Nothing deferred, or no case that needs a person, no file: `Validation.md` carries `manual checks: none — <why>`, naming what was covered and each automatable gap. Under `manual_checks_pass` = `end`, a check deferred only because a driver could not reach it — `[DRIVE_APP] = [off]`, a driver state of `none` / `unavailable` / `incompatible`, a lane with no surface, or a block that named no capability the check needed — gets `**Runner:** agent`, stays a case of the file and counts as a case when deciding whether the file is written (so "no case that needs a person, no file" does not drop it), and the epic's Acceptance stage walks it, not a person. `**Device:**` and `**Order:**` are written by `## Marks for a collective pass` of `spine-toolkit:manual-checks`. Under `per-step` nothing changes.
 <!-- include: manual-checks-always -->
 
@@ -93,18 +93,18 @@ test_tasks: the task its target names in step 3 of the Tooling Procedure (`testD
 maven:
 drive_rerun: Repeat the driver scenario only when the new commits touch the UI layer or a path the scenario walks; for BUG a replay is carried when the commits miss the scenario's path.
 -->
-<!-- include: failures-outside -->
-<!-- include: failures-inside -->
-<!-- include: profile-feature -->
+<!-- include: gradle-failures-outside -->
+<!-- include: gradle-failures-inside -->
+<!-- include: gradle-profile-feature -->
 - **Driving the app** — mandatory **if the feature has a UI layer** (Compose screens, Android views, navigation). Skipped only for purely domain/infrastructure features. Needs one of `ui_tree` / `find`, plus whatever input the happy path uses. Per check, not all-or-nothing: a step whose capability is missing is deferred through `## Does this check need a person?` while the rest still runs. Read the tree before reaching for a screenshot — it is text, and roughly ten times cheaper. Establish that:
   - the app launches without crash,
   - the new screen/feature is reachable via the documented entry point,
   - the key happy-path action succeeds.
 
-<!-- include: profile-bug -->
+<!-- include: gradle-profile-bug -->
 - **Driving the app** — **mandatory regardless of layer**, unless `drive_app` resolves to `off`, the driver is in one of its three non-working states, or the lane produces no surface; each turns the replay into a manual check. Replay the reproduction scenario from `Reproduce.md` step by step and compare observed behavior to the "expected after fix" section. **BUG is atomic**, unlike every other profile: a replay is a sequence, not a set of independent checks, so one step whose capability is missing ends the whole replay — all of it goes to `ManualChecks.md` and `reproduction_status` is `deferred-manual`. Half a replay gives you the right to claim nothing. When it does run, output an explicit statement: "the bug no longer reproduces" / "the bug still reproduces" / "reproduction inconclusive — <reason>". On a re-run whose commits miss the scenario's path the replay is carried from the last green Validation: return its status as it was (`fixed` only if that Validation replayed, otherwise `deferred-manual`) and name that Validation with its HEAD under `## Scope`; when they reach the path, the replay runs as described.
 
-<!-- include: profile-refactor -->
+<!-- include: gradle-profile-refactor -->
 <!-- include: drive-refactor -->
 
 <!-- include: profile-test -->
@@ -175,7 +175,7 @@ Say in words which build tool and tasks ran, and on which emulator/device or as 
 What the validation covered: modules, build tool, test tasks, the lane and the surface this run was on,
 the driver and the state it resolved to, and the scenario driven if any. Each changed file no build reads is named in `## Scope` by the line `No build reads: <files> — <how checked>`.
 
-<!-- include: validation-sections -->
+<!-- include: gradle-validation-sections -->
 <!-- include: driven-sections -->
 
 ## Failures

@@ -1,4 +1,0 @@
-- [ ] `lint-validation-scope.sh` ran on the task folder after `## Regression set` was written; each finding was repaired once, and what is left is named in `## Summary`.
-- [ ] Build/test logs are named by the path of their excerpt in `validation-evidence/<timestamp>/`, with their result lines, tail and every error line — not pasted whole.
-- [ ] Logs kept through `evidence.sh keep`{{screenshots}}. `Validation.md` names no `raw/` path of a log.
-- [ ] Return digest contains ≤ 5 error entries, each ≤ ~200 chars.

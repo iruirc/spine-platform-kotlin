@@ -39,7 +39,7 @@ when: When `[DRIVE_APP] = [off]` suppresses a step the profile calls mandatory,
 
 For you the switch has one outcome only: with nothing to drive, every profile below reads as `off`, and the deferral above is the whole of your drive behaviour.
 
-<!-- include: manual-checks-file -->
+<!-- include: gradle-manual-checks-file -->
 - `[MANUAL_CHECKS] = [auto]` — only when something was deferred, which for you is every drive step a profile calls mandatory. Driving a running app is a device action, so a drive step the diff changes needs a person, and one it does not change does not. Nothing deferred, or no case that needs a person, no file: `Validation.md` carries `manual checks: none — <why>`, naming what was covered and each automatable gap. You have no driver at all, so under `manual_checks_pass` = `end` every drive step you defer and the diff changes gets `**Runner:** agent`, stays a case of the file and counts as a case when deciding whether the file is written (so "no case that needs a person, no file" does not drop it), and the epic's Acceptance stage walks it, not a person; a case that needs a person for another reason has no such mark. `**Device:**` and `**Order:**` are written by `## Marks for a collective pass` of `spine-toolkit:manual-checks`. Under `per-step` nothing changes.
 - `[MANUAL_CHECKS] = [always]` — every run of a UI-bearing task. You drove nothing, so there is no "already covered" list to subtract: the file carries the happy path in full, plus the ground no automation reaches — push, biometrics, camera, real purchases, permission dialogs, backgrounding, low connectivity, multi-device.
 
@@ -54,9 +54,9 @@ test_tasks: `test` and every other test task that module declares (`integrationT
 maven:  A Maven build: the modules of the reactor, dependents over `<dependency>` on a sibling module, `-pl <modules> -amd` in both steps and `-fae` in the test step, which stay separate runs with separate logs; a change to the parent POM or its `dependencyManagement` changes every module that inherits it.
 drive_rerun: Nothing is driven on this lane.
 -->
-<!-- include: failures-outside -->
-<!-- include: failures-inside -->
-<!-- include: profile-feature -->
+<!-- include: gradle-failures-outside -->
+<!-- include: gradle-failures-inside -->
+<!-- include: gradle-profile-feature -->
 - **Driving the app** — mandatory **if the feature has a UI layer** (Compose screens, Android views, navigation), and out of reach on this lane, which resolves no surface. The three things driving would establish are deferred through `## Does this check need a person?`, and each the diff changes is a case in `ManualChecks.md`:
   - the app launches without crash,
   - the new screen/feature is reachable via the documented entry point,
@@ -64,10 +64,10 @@ drive_rerun: Nothing is driven on this lane.
 
   Nothing is deferred for a purely domain/infrastructure feature, and then no file is written.
 
-<!-- include: profile-bug -->
+<!-- include: gradle-profile-bug -->
 - **Driving the app** — **mandatory regardless of layer**, and out of reach on this lane, which turns the replay into a manual check. The scenario from `Reproduce.md` goes into `ManualChecks.md` step by step, with its "expected after fix" section as the verdict field. The explicit statement you MUST output is that the reproduction was deferred, not replayed — never "the bug no longer reproduces", which you did not observe.
 
-<!-- include: profile-refactor -->
+<!-- include: gradle-profile-refactor -->
 - **Driving the app** — **only when UI-layer code was touched**, and out of reach on this lane. The smoke-check of the affected screen(s) — layout intact, no missing labels/buttons, key interactions still work — goes through `## Does this check need a person?`: a case in `ManualChecks.md` when the diff changes the screen, otherwise a `## Not covered` line.
 
 <!-- include: profile-test -->
@@ -126,7 +126,7 @@ Desktop or KMP; spine-platform-kotlin:kotlin-server-validator for Server or CLI)
 ## Scope
 What the validation covered (modules, build tool, test tasks) and what it could not — every deferred drive step, by name. Each changed file no build reads is named in `## Scope` by the line `No build reads: <files> — <how checked>`.
 
-<!-- include: validation-sections -->
+<!-- include: gradle-validation-sections -->
 ## Reproduction Replay (BUG only)
 The scenario from `Reproduce.md` and the explicit statement that it was deferred to `ManualChecks.md`, not replayed.
 

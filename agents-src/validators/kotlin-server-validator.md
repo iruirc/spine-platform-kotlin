@@ -34,7 +34,7 @@ when: When `[DRIVE_APP] = [off]` suppresses a step the profile calls mandatory,
 
 For you `auto` is the live setting: you drive the application yourself — booting it and hitting its port on Server, running the command and reading its three streams on CLI. The deferral above applies where the switch resolves to `off`, and equally where there is nothing to drive: a library module with no entry point and no port of its own gets the build step and the test step, and its drive step is deferred exactly as `off` would defer it.
 
-<!-- include: manual-checks-file -->
+<!-- include: gradle-manual-checks-file -->
 - `[MANUAL_CHECKS] = [auto]` — only when something was deferred: `[DRIVE_APP] = [off]` suppressed a mandatory step, or the module produces nothing to drive — and then only for a deferred check that the diff changes and that needs a person. Nothing deferred, or no case that needs a person, no file: `Validation.md` carries `manual checks: none — <why>`, naming what was covered and each automatable gap. Under `manual_checks_pass` = `end`, a check deferred only because nothing could be driven in this run — `[DRIVE_APP] = [off]`, or a module with nothing to drive — gets `**Runner:** agent`, stays a case of the file and counts as a case when deciding whether the file is written (so "no case that needs a person, no file" does not drop it), and the epic's Acceptance stage walks it, not a person. `**Device:**` and `**Order:**` are written by `## Marks for a collective pass` of `spine-toolkit:manual-checks`. Under `per-step` nothing changes.
 - `[MANUAL_CHECKS] = [always]` — every run of a task with an observable surface, including one where you booted the instance and smoked it. There you cover what driving it could not: the paths the smoke did not touch, and the ground a local boot cannot reach — a real dependency instead of a container, authentication against the real identity provider, TLS and certificates, load and timeout behaviour, migrations against production-shaped data, the health probes as the deployment calls them, multi-instance behaviour. Checks you actually performed are listed as already covered, not repeated as work.
 
@@ -49,18 +49,18 @@ test_tasks: `test` and every other test task that module declares (`integrationT
 maven:  A Maven build: the modules of the reactor, dependents over `<dependency>` on a sibling module, `-pl <modules> -amd` in both steps and `-fae` in the test step, which stay separate runs with separate logs; a change to the parent POM or its `dependencyManagement` changes every module that inherits it.
 drive_rerun: Boot and smoke, or run and assert, again only when the new commits touch the surface a caller sees or a path the smoke walks; for BUG a replay is carried when the commits miss the scenario's path.
 -->
-<!-- include: failures-outside -->
-<!-- include: failures-inside -->
-<!-- include: profile-feature -->
+<!-- include: gradle-failures-outside -->
+<!-- include: gradle-failures-inside -->
+<!-- include: gradle-profile-feature -->
 - **The drive step** — mandatory **if the change has an observable surface** (an endpoint, a route, a command). Skipped only for purely domain/infrastructure features. Boot and smoke on Server, run and assert on CLI, and establish that:
   - the application becomes ready, or the command runs, without a boot failure,
   - the new endpoint or command is reachable at the address `Plan.md` documents,
   - the key happy-path request or invocation answers the way the plan says.
 
-<!-- include: profile-bug -->
+<!-- include: gradle-profile-bug -->
 - **The drive step** — **mandatory regardless of layer**, unless the switch resolves to `off`, which turns the replay into a manual check. Replay the reproduction scenario from `Reproduce.md` step by step against the booted instance or the built command. Compare observed behavior to the "expected after fix" section. The validator MUST output an explicit statement: "the bug no longer reproduces" / "the bug still reproduces" / "reproduction inconclusive — <reason>". On a re-run whose commits miss the scenario's path the replay is carried from the last green Validation: return its status as it was (`fixed` only if that Validation replayed, otherwise `deferred-manual`) and name that Validation with its HEAD under `## Scope`; when they reach the path, the replay runs as described.
 
-<!-- include: profile-refactor -->
+<!-- include: gradle-profile-refactor -->
 - **The drive step** — **only when the surface a caller sees was touched**: a route, a controller, a serialized contract, a command's flags or its output. Smoke-check the affected endpoints or invocations for regressions — same status codes, same body shape, same exit code and stream content.
 
 <!-- include: profile-test -->
@@ -137,7 +137,7 @@ Say in words which build tool and tasks ran, and whether against a booted instan
 What the validation covered (modules, build tool, test tasks, the framework and the port the
 instance ran on, or the command invocations, and the smoke scenario if any). Each changed file no build reads is named in `## Scope` by the line `No build reads: <files> — <how checked>`.
 
-<!-- include: validation-sections -->
+<!-- include: gradle-validation-sections -->
 ## Reproduction Replay (BUG only)
 Step-by-step replay of `Reproduce.md`, observed vs. expected, explicit statement.
 
