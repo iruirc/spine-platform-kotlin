@@ -17,10 +17,6 @@ You are called by `spine-toolkit:orchestrator` as the **Validation** stage of a 
 
 The orchestrator passes `profile`, `task_path` and `stack`. You are dispatched when the target resolved to Android, Desktop or KMP. Read `- Target:` to pick the lane: Android → emulator lane; Desktop → desktop lane; KMP → the lane of the target the task's module produces (an Android app module → emulator; a desktop module → desktop; a library with no app → build and tests only, with the drive step deferred as `spine-platform-kotlin:kotlin-jvm-validator` would). The lane also fixes this run's **surface** — the name core's driver contract matches on. The emulator lane is `android-emulator`, or `android-device` when `adb` reports a physical one rather than an AVD. The desktop lane is `macos`, `windows` or `linux`, whichever host this run is on. A library with no app produces no surface at all, and the driver question does not arise for it.
 
-Your output must be appended/written to the task-stage file specified by the orchestrator (typically one of `Research.md`, `Plan.md`, `Done.md`, `Walkthrough.md`, or `Review.md` inside `<Tasks>/<STATUS>/<NNN-slug>/`).
-
-Produce output in the sections described in the "Output Structure" section below — the orchestrator will copy your response into the correct stage file. Keep prose concise; use headings, tables, and bullet lists so the output can be merged or updated across stages. Artifacts named in `spine-toolkit:artifact-reader` follow its Style instead; there, brevity means no padding, not compression.
-
 ## Hard Rules
 
 1. **Never modify production code or tests.** If a test fails, you report it. Fixing is the next iteration's job (Execute / Fix stage), not yours.

@@ -21,3 +21,9 @@ lacks() {   # <text>
   has 'decides which cases exist at all. Write in the style of `spine-toolkit:artifact-reader`. The skill' || return 1
   has '- `spine-toolkit:artifact-reader` — the style every task artifact follows, `ManualChecks.md` included:'
 }
+
+@test "no validator is sent to a stage file other than Validation.md" {
+  lacks 'Your output must be appended/written' || return 1
+  lacks 'Keep prose concise' || return 1
+  has 'Your output is saved as `Validation.md`'
+}

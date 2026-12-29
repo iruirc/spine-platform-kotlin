@@ -17,7 +17,7 @@ setup() {
       || { echo "$(basename "$f") says 'Keep prose concise' but never names spine-toolkit:artifact-reader"; return 1; }
   done
   # A floor, so an empty glob cannot pass.
-  [ "$n" -ge 14 ] || { echo "only $n agent files carry 'Keep prose concise', expected at least 14"; return 1; }
+  [ "$n" -ge 11 ] || { echo "only $n agent files carry 'Keep prose concise', expected at least 11"; return 1; }
 }
 
 @test "the added sentence follows the brevity sentence verbatim" {
@@ -28,7 +28,7 @@ setup() {
     grep -qF 'so the output can be merged or updated across stages. Artifacts named in `spine-toolkit:artifact-reader` follow its Style instead; there, brevity means no padding, not compression.' "$f" \
       || { echo "$(basename "$f"): the artifact-reader sentence is missing or altered"; return 1; }
   done
-  [ "$n" -ge 14 ] || { echo "only $n agent files carry 'Keep prose concise', expected at least 14"; return 1; }
+  [ "$n" -ge 11 ] || { echo "only $n agent files carry 'Keep prose concise', expected at least 11"; return 1; }
 }
 
 @test "kotlin-reviewer keeps its own closing sentence after the added one" {
