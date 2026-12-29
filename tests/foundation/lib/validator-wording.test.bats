@@ -1,0 +1,23 @@
+#!/usr/bin/env bats
+# What every Kotlin validator says in the places where it once differed from swift-validator with no
+# platform reason for it.
+
+setup() {
+  ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
+  V="$ROOT/agents/kotlin-jvm-validator.md $ROOT/agents/kotlin-server-validator.md $ROOT/agents/kotlin-ui-validator.md"
+}
+
+has() {   # <text>
+  local f
+  for f in $V; do grep -qF -- "$1" "$f" || { echo "$(basename "$f") does not say: $1"; return 1; }; done
+}
+
+lacks() {   # <text>
+  local f
+  for f in $V; do ! grep -qF -- "$1" "$f" || { echo "$(basename "$f") still says: $1"; return 1; }; done
+}
+
+@test "ManualChecks.md is written in the style of artifact-reader, which the core skills list" {
+  has 'decides which cases exist at all. Write in the style of `spine-toolkit:artifact-reader`. The skill' || return 1
+  has '- `spine-toolkit:artifact-reader` — the style every task artifact follows, `ManualChecks.md` included:'
+}
