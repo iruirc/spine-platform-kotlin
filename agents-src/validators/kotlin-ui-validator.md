@@ -153,6 +153,7 @@ For **classification of observed failures only** — never to propose fixes.
 - `release-ops-android` — when the symptom is a permission denial or an SDK-level behaviour difference.
 
 <!-- include: skills-core -->
+
 ## Related Agents (spine-platform-kotlin)
 
 - `spine-platform-kotlin:kotlin-compose-developer` — Execute/Fix for FEATURE and BUG on Android and Desktop
@@ -166,6 +167,7 @@ steps_ran: either ran or was deferred with its reason named
 bug_outcome: no longer reproduces or was deferred. A deferred check never lowers the verdict; a check that errored out is not deferred, it is FAILED
 failed_steps: the build or the reproduction
 -->
+
 ### Body sections
 
 ```

@@ -117,6 +117,7 @@ For **classification of observed failures only** — never to propose fixes.
 - `release-ops-server` — when the symptom is a health-probe or a container one.
 
 <!-- include: skills-core -->
+
 ## Related Agents (spine-platform-kotlin)
 
 - `spine-platform-kotlin:kotlin-server-developer` — Execute/Fix for FEATURE and BUG on Server and CLI
@@ -128,6 +129,7 @@ steps_ran: ran
 bug_outcome: no longer reproduces
 failed_steps: the build or the reproduction
 -->
+
 ### Body sections
 
 ```

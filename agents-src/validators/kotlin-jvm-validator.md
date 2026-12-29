@@ -96,6 +96,7 @@ For **classification of observed failures only** — never to propose fixes.
 - `net-architecture` — when a failure points at networking layer behavior (timeouts, retries, decoding).
 
 <!-- include: skills-core -->
+
 ## Related Agents (spine-platform-kotlin)
 
 You invoke none of them: after a FAILED validation the orchestrator returns control to the profile's Execute/Fix agent, and this list is here so your report names the right one.
@@ -116,6 +117,7 @@ steps_ran: ran
 bug_outcome: is deferred to a manual check (which never lowers the verdict on its own)
 failed_steps: the build
 -->
+
 ### Body sections
 
 ```
