@@ -36,3 +36,8 @@ lacks() {   # <text>
   done
   has 'absolute path to the task folder'
 }
+
+@test "the evidence dir is built from task_path, with the reason" {
+  has 'The evidence dir is always built from `task_path`, an absolute path inside the task folder: your working directory is the project root, and `evidence.sh` exits 2 on a path with no `Task.md` above it.' || return 1
+  lacks 'has no task folder above it'
+}
