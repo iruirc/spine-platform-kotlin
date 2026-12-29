@@ -34,8 +34,9 @@ en
   `release-ops*`, `test-frameworks`, plus `kotlin-setup` and `kotlin-init`
 - `agents/` — sixteen `kotlin-*` Claude Code subagents, named by the manifest's `## Roles` table;
   `developer`, `tester` and `validator` fan out on `target`
-- `agents-src/validators/` — the sources of the three validators, and in `shared/` the fragments they
-  have in common; `scripts/build-agents.sh` builds `agents/kotlin-*-validator.md` from them
+- `agents-src/validators/` — the sources of the three validators, and in `shared/` the fragments only
+  they have in common; the fragments `swift-validator` shares with them, and the builder, are in
+  `spine-toolkit`. `scripts/build-agents.sh` builds `agents/kotlin-*-validator.md` from all of them
 - there is no commands folder: every slash command is a skill of its own, `/spine-platform-kotlin:<name>`,
   and a command file of a skill's name would hide the skill. `skills/kotlin-init` runs the `kotlin-init` agent
   in Claude Code; in Codex it follows that agent's file in the main context, since only the root
@@ -65,8 +66,9 @@ this repo deliberately keeps no second copy, because a copy of a contract drifts
   reference it from the skill body. Parity check must be empty.
 - Adding an agent: bilingual triggers in the `description:` field, a `## Roles` row in
   `skills/manifest/SKILL.md`, and a `@test` in `tests/foundation/lib/agents.test.bats`.
-- Changing a validator: edit its source in `agents-src/validators/`, or the fragment in `shared/` when the rule is
-  common, then run `scripts/build-agents.sh` and commit the built `agents/` files with it. Read `git diff agents/`: a
+- Changing a validator: edit its source in `agents-src/validators/`, the fragment in `shared/` when the rule is
+  common to the Kotlin validators, or the fragment in the same folder of the `spine-toolkit` checkout when Swift has it
+  too, then run `scripts/build-agents.sh` and commit the built `agents/` files with it. Read `git diff agents/`: a
   fragment changes every validator that includes it. Never edit the built files; a test compares them with the sources.
 - Adding a knowledge skill: a `## Topics` row and a `@test` in `tests/foundation/lib/skills.test.bats`.
 - Changing `skills/manifest/SKILL.md`: run `scripts/lint-manifest.sh .` before pushing.
